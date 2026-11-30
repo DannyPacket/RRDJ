@@ -3045,6 +3045,8 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         draw(t, null);
         area.append(h("div", { class: "br-label" + (isTitle ? " champ-l" : ""), style: "left:" + x(t.r) + "px;top:" + (t.y - LAB) + "px" }, placeName(best) + (isConTop ? " · " + lead : isTitle && champ ? " · 🏆 " + champ : "")));
       });
+      // red (winner's path) lines go last so the grey lines never cover them where they meet
+      svg.querySelectorAll("path.hot").forEach(p => svg.append(p));
       area.prepend(svg);
       return h("div", { class: "br-col" },
         h("div", { class: "br-sub" + (type === "Playoffs" ? " champ-s" : "") }, type === "Playoffs" ? "Championship" : "Consolation"),
