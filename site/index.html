@@ -2594,7 +2594,9 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     const sc = x => (x.cat ? cfmt : fmt);
 
     // playoff standings
-    const P = Object.fromEntries(mgrs.map(m => [m, { m, w: 0, l: 0, t: 0, trips: 0, eligible: 0, byes: 0, fin: 0, titles: 0, p2: 0, p3: 0, consol: 0, cw: 0, cl: 0, ct: 0, ctitles: 0 }]));
+    const P = Object.fromEntries(mgrs.map(m => [m, { m, w: 0, l: 0, t: 0, trips: 0, eligible: 0, byes: 0, fin: 0, titles: 0, p2: 0, p3: 0, consol: 0, cw: 0, cl: 0, ct: 0, ctitles: 0, pf: 0, pa: 0, cpf: 0, cpa: 0, pg: 0, cpg: 0 }]));
+    // points for/against in bracket games (points seasons only: 2014-15's categories scores don't add up)
+    pside.forEach(x => { const a = P[x.m]; if (!a || x.cat || x.p == null) return; if (x.type === "Playoffs") { a.pf += x.p; a.pa += x.q; a.pg++; } else { a.cpf += x.p; a.cpa += x.q; a.cpg++; } });
     tside.forEach(x => { const a = P[x.m]; if (a) a[res(x).toLowerCase()]++; });
     pside.filter(x => x.type === "Consolation").forEach(x => { const a = P[x.m]; if (a) a["c" + res(x).toLowerCase()]++; });
     pSeasons.forEach(y => {
@@ -2611,14 +2613,15 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     });
     mgrs.forEach(m => { const a = P[m], n = a.w + a.l + a.t, cn = a.cw + a.cl + a.ct; a.pct = n ? (a.w + a.t / 2) / n : null; a.n = n; a.cpct = cn ? (a.cw + a.ct / 2) / cn : null; a.cn = cn; });
     const noConsol = pSeasons.filter(y => !pinfo[y].consol.length);
-    const pcols = [["m", "Manager"], ["trips", "Trips"], ["w", "Record"], ["pct", "Win %"], ["fin", "Finals"], ["titles", "Titles"], ["p2", "2nd"], ["p3", "3rd"],
-      ["consol", "Trips"], ["cw", "Record"], ["cpct", "Win %"], ["ctitles", "Titles"]];
+    const pcols = [["m", "Manager"], ["trips", "Trips"], ["w", "Record"], ["pct", "Win %"], ["pf", "PF"], ["pa", "PA"], ["fin", "Finals"], ["titles", "Titles"], ["p2", "2nd"], ["p3", "3rd"],
+      ["consol", "Trips"], ["cw", "Record"], ["cpct", "Win %"], ["cpf", "PF"], ["cpa", "PA"], ["ctitles", "Titles"]];
+    const ptsCell = (v, n) => n ? h("span", { title: n + " games · " + fmt(v / n) + " a game" }, fmt(v)) : "–";
     const pWrap = h("div", { class: "tablewrap" });
     const drawP = () => {
       const k = pSort.key, rows = mgrs.filter(m => P[m].eligible).sort((x, y) => k === "m" ? pSort.dir * (x < y ? -1 : 1)
         : pSort.dir * ((P[x][k] == null ? -1 : P[x][k]) - (P[y][k] == null ? -1 : P[y][k])) || P[y].fin - P[x].fin || (P[y].pct || 0) - (P[x].pct || 0));
       pWrap.replaceChildren(h("table", { class: "alltime ptable" },
-        h("thead", null, h("tr", { class: "group" }, h("th", { colspan: "2" }, ""), h("th", { colspan: "7", class: "grp" }, "Championship"), h("th", { colspan: "4", class: "grp" }, "Consolation")),
+        h("thead", null, h("tr", { class: "group" }, h("th", { colspan: "2" }, ""), h("th", { colspan: "9", class: "grp" }, "Championship"), h("th", { colspan: "6", class: "grp" }, "Consolation")),
           h("tr", null, h("th", null, "#"), pcols.map(([key, label]) => h("th", { class: key === "m" ? null : "r", "aria-sort": k === key ? (pSort.dir < 0 ? "descending" : "ascending") : null },
           h("button", { type: "button", class: "sort", onclick: () => { pSort = { key, dir: k === key ? -pSort.dir : key === "m" ? 1 : -1 }; drawP(); } }, label, k === key ? (pSort.dir < 0 ? " ▾" : " ▴") : ""))))),
         h("tbody", null, rows.map((m, i) => { const a = P[m]; return h("tr", null,
@@ -2626,12 +2629,14 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
           h("td", { class: "r num" }, a.trips + " of " + a.eligible),
           h("td", { class: "r num" }, a.n ? rec3(a) : "–"),
           h("td", { class: "r num" }, a.pct == null ? "–" : a.pct.toFixed(3).replace(/^0/, "")),
+          h("td", { class: "r num" }, ptsCell(a.pf, a.pg)), h("td", { class: "r num" }, ptsCell(a.pa, a.pg)),
           h("td", { class: "r num" }, a.fin || "–"),
           h("td", { class: "r num" }, a.titles ? "🏆 " + a.titles : "–"),
           h("td", { class: "r num" }, a.p2 || "–"), h("td", { class: "r num" }, a.p3 || "–"),
           h("td", { class: "r num" }, a.consol || "–"),
           h("td", { class: "r num" }, a.cn ? a.cw + "-" + a.cl + "-" + a.ct : "–"),
           h("td", { class: "r num" }, a.cpct == null ? "–" : a.cpct.toFixed(3).replace(/^0/, "")),
+          h("td", { class: "r num" }, ptsCell(a.cpf, a.cpg)), h("td", { class: "r num" }, ptsCell(a.cpa, a.cpg)),
           h("td", { class: "r num" }, a.ctitles || "–")); }))));
     };
     drawP();
@@ -2696,7 +2701,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
 
     const foot = h("footer", null, "History from the league sheet: " + seasons[0] + " onward. Seasons before Fantrax were on Yahoo.");
     if (view === "playoffs") return $("content").replaceChildren(
-      sec("Playoff standings", panel(pWrap, h("div", { class: "muted small", style: "margin-top:10px" }, "Championship: trips = seasons in the championship bracket, out of seasons played that had playoffs; the record counts every championship-bracket game, including the 3rd, 5th and 7th place games; finals = trips to the title game. Consolation: the consolation bracket, and its title goes to the bracket winner." + (noConsol.length ? " No consolation games are in the sheet for " + noConsol.join(", ") + "." : "") + " Click a column to sort."))),
+      sec("Playoff standings", panel(pWrap, h("div", { class: "muted small", style: "margin-top:10px" }, "Championship: trips = seasons in the championship bracket, out of seasons played that had playoffs; the record counts every championship-bracket game, including the 3rd, 5th and 7th place games; finals = trips to the title game. Consolation: the consolation bracket, and its title goes to the bracket winner. PF/PA = points for and against in those games (hover for the per-game average); 2014-15 games count in the records but not in PF/PA, since that season was scored in categories." + (noConsol.length ? " No consolation games are in the sheet for " + noConsol.join(", ") + "." : "") + " Click a column to sort."))),
       sec("Championship games", panel(finalsTable, h("div", { class: "muted small", style: "margin-top:10px" }, "Regular-season seeds in brackets. Click a season to open its Final page. 2014-15 scores are categories won."))),
       sec("Playoff records", h("div", { class: "recs" }, precs), h("div", { class: "muted small" }, "Championship-bracket games in points seasons (2014-15 isn't included). Upsets only count games where both teams were still alive for the title.")),
       sec("Playoff rivalries", panel(h("ul", { class: "plain prival" }, rivalList), h("div", { class: "muted small", style: "margin-top:10px" }, "Managers who've met most often in the championship bracket, including placement games. Click a rivalry to see each meeting."))),
