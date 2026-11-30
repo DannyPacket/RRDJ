@@ -983,7 +983,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
           sd.gets.map(p => { const st = statsOf(p), wp = wkPts(p), wst = p.statsByWeek && w.week !== 100 && p.statsByWeek[w.week], wgp = p.gpByWeek && p.gpByWeek[w.week];
             const cols = st ? statCols("W" in st, [st, wst]) : [], hasGP = gpOf(p) != null;
             return h("div", { class: "tt-p" },
-              h("div", { class: "tt-row" }, h("span", null, ...player(p)), p.left && (!w.end || p.left <= w.end) ? h("span", { class: "muted small" }, "until " + day(p.left)) : null),
+              h("div", { class: "tt-row" }, h("span", null, ...player(p)), p.left && (!w.end || p.left <= w.end) ? h("span", { class: "muted small" }, "until " + day(p.left) + " (" + leftWhy(s.id, p.name, sd.mgr, t.date) + ")") : null),
               h("table", { class: "tt-stat num" },
                 h("thead", null, h("tr", null, h("th", null, ""), h("th", null, "PTS"), hasGP ? h("th", null, "GP") : null, cols.map(c => h("th", null, c[0])))),
                 h("tbody", null,
@@ -1156,6 +1156,11 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
   // League history tab: everything here is computed from DATA.history (every game in the sheet since the first season).
   const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
   // medals for the final top three, shared by every page: medalIcon(2) = "🥈"; placeText(2) = "🥈 2nd", placeText(5) = "5th"
+  // why a traded player's tracker stops ("until Sun Nov 29 (traded)"): a later trade sends him on from that manager, otherwise he was dropped
+  const leftWhy = (sid, name, from, after) => {
+    const tr = (((DATA.seasons.find(x => x.id === sid) || {}).tradeTracker) || {}).trades || [];
+    return tr.some(x => x.date > after && x.sides.some(y => y.mgr === from) && x.sides.some(y => y.mgr !== from && y.gets.some(g => g.name === name))) ? "traded" : "dropped";
+  };
   const MEDALS = { 1: "🥇", 2: "🥈", 3: "🥉" };
   // Podiums from before the league's records start (2013-14): only the top three are known, so they show on the manager
   // profile header only and don't count anywhere else (podium tiles, finishes, standings). From the user, 2026-11-29.
@@ -1912,7 +1917,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
             h("hr", { class: "tt-div" }),
             sd.gets.map(p => p.statsByWeek || p.regStats
               ? h("div", { class: "tt-p" }, h("div", { class: "tt-row" }, ttName(p),
-                  p.left ? h("span", { class: "muted small" }, "until " + day(p.left)) : p.post && p.post.type === "none" ? h("span", { class: "muted small" }, "no playoff games") : null), statTable(p))
+                  p.left ? h("span", { class: "muted small" }, "until " + day(p.left) + " (" + leftWhy(t.season, p.name, sd.mgr, t.date) + ")") : p.post && p.post.type === "none" ? h("span", { class: "muted small" }, "no playoff games") : null), statTable(p))
               : h("div", { class: "tt-p" }, ttName(p),
                 h("span", { class: "num muted small" }, (p.pts == null ? "–" : fmt1(p.pts)) + " pts" + (p.gp != null ? " · " + p.gp + " GP" : "") + (p.left ? " · until " + day(p.left) : "")))),
             lead ? h("span", { class: "tag won" }, (t.tracker.final ? "Won by " : "Ahead by ") + fmt1(t.tracker.by)) : null);
