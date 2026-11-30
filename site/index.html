@@ -485,6 +485,9 @@ table.inj-tbl, table.inj-grid { width: 100%; border-collapse: collapse; font-siz
 .inj-wlt.W { background: var(--win); } .inj-wlt.L { background: var(--red); }
 .inj-rec { font: 500 11px var(--mono); color: var(--muted); margin: 2px 0 0 28px; }
 .inj-note { font-style: italic; }
+/* shared table alignment (alignTable): centered values, names and the first column left */
+#content table .al-c, .export-sheet table .al-c { text-align: center !important; }
+#content table .al-l, .export-sheet table .al-l { text-align: left !important; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .tile { display: grid; gap: 2px; align-content: start; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--board); }
 .tile .pos { font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
@@ -850,6 +853,29 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       for (const n of m.addedNodes) if (n.nodeType === 1) (n.matches("select") ? [n] : [...n.querySelectorAll("select")]).forEach(x => todo.add(x)); }
     todo.forEach(lockSelect); }).observe(document.body, { childList: true, subtree: true });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => lockAll(document));
+  // Table alignment for every table on the site (the user's rule, 2026-11-30): headers and values centered, except the
+  // far-left column and any column of manager names, which stay left. The draft board and first-round grid (player
+  // cards) are left alone. Runs whenever a table (or rows inside one) is drawn.
+  const NAME_CELL = ".mgr, .who, .dmgr, .br-who, .nowrap-who, .golink .mgr";
+  const alignTable = t => {
+    if (t.matches(".dboard, .dfirsts")) return;
+    const rows = [...t.rows], body = [...t.tBodies].flatMap(b => [...b.rows]);
+    const named = new Set();
+    // a column is a name column when most of its body cells hold a manager name
+    const counts = {}, totals = {};
+    for (const r of body) { let c = 0; for (const cell of r.cells) { if (cell.colSpan > 1) { c += cell.colSpan; continue; } totals[c] = (totals[c] || 0) + 1; if (cell.querySelector(NAME_CELL)) counts[c] = (counts[c] || 0) + 1; c++; } }
+    for (const c in counts) if (counts[c] >= totals[c] / 2) named.add(+c);
+    for (const r of rows) { let c = 0; for (const cell of r.cells) {
+      const left = c === 0 || (cell.colSpan === 1 && named.has(c));
+      cell.classList.toggle("al-l", left); cell.classList.toggle("al-c", !left);
+      c += cell.colSpan; } }
+  };
+  let alignQueue = new Set(), alignTimer = 0;
+  new MutationObserver(ms => {
+    for (const m of ms) { const t = m.target.closest && m.target.closest("table"); if (t) alignQueue.add(t);
+      for (const n of m.addedNodes) if (n.nodeType === 1) (n.matches("table") ? [n] : [...n.querySelectorAll("table")]).forEach(x => alignQueue.add(x)); }
+    if (alignQueue.size && !alignTimer) alignTimer = setTimeout(() => { const q = alignQueue; alignQueue = new Set(); alignTimer = 0; q.forEach(t => { if (t.isConnected) alignTable(t); }); }, 0);
+  }).observe(document.body, { childList: true, subtree: true });
   const panel = (...k) => h("div", { class: "panel" }, ...k);
   const avatar = (m, src, px, cls) => src
     ? h("img", { class: "logo" + (cls ? " " + cls : ""), src, alt: "", width: String(px), height: String(px), loading: "lazy", onerror: e => e.target.replaceWith(avatar(m, null, px, cls)) })
