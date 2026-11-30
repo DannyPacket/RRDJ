@@ -53,10 +53,8 @@ async function poolBefore(season, date) {
   for (const p of await report('goalie', 'summary', sid, date)) pool[p.playerId] = { id: p.playerId, name: p.goalieFullName, pos: 'G', team: p.teamAbbrevs,
     gp: p.gamesPlayed, w: p.wins, otl: p.otLosses || 0, ga: p.goalsAgainst, sv: p.saves, so: p.shutouts, g: p.goals || 0, a: p.assists || 0, pim: p.penaltyMinutes || 0 };
   await sleep(300);
-  // NHL.com's otLosses include shootout losses; Fantrax's OL counts overtime losses only (checked 2026-11-29: Skinner, Stolarz,
-  // Hill, Jarry got OL 0 for shootout losses). Take shootout losses out so OTL matches the league.
-  for (const p of await report('goalie', 'shootout', sid, date)) if (pool[p.playerId]) pool[p.playerId].otl = Math.max(0, pool[p.playerId].otl - (p.shootoutLosses || 0));
-  await sleep(300);
+  // OTL = NHL.com's otLosses, which include shootout losses. Fantrax counts them too since 2026-11-30 ("OL+ShL", applied to
+  // the whole season); for one day it didn't, and this script subtracted them.
   return (cache[key] = pool);
 }
 // Fantasy points from a stat line with the season's scoring: skater {G, A, +/-, PIM, PPG, PPA, SHG, SHA, GWG, SOG, FOW, HIT, BLK},

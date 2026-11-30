@@ -38,9 +38,7 @@ async function report(kind, rep, sid) {
     for (const p of await report('goalie', 'summary', sid)) out[p.playerId] = {
       name: p.goalieFullName, pos: 'G', team: p.teamAbbrevs, gp: p.gamesPlayed, w: p.wins, otl: p.otLosses, ga: p.goalsAgainst, sv: p.saves,
       so: p.shutouts, g: p.goals || 0, a: p.assists || 0, pim: p.penaltyMinutes || 0 };
-    await sleep(400);
-    // otl as the league counts it: Fantrax's OL is overtime losses only, NHL.com's otLosses include shootout losses
-    for (const p of await report('goalie', 'shootout', sid)) if (out[p.playerId]) out[p.playerId].otl = Math.max(0, (out[p.playerId].otl || 0) - (p.shootoutLosses || 0));
+    // otl = NHL.com's otLosses (shootout losses included), as the league counts it ("OL+ShL" in Fantrax since 2026-11-30)
     fs.writeFileSync(file, JSON.stringify(out));
     console.log(file, Object.keys(out).length, 'players');
     await sleep(600);

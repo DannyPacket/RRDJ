@@ -289,6 +289,9 @@ window.fxTradeTracker = function (out) {
 // change. Same window as fxTradeTracker: from the day the trade went through until the receiving team let him go.
 // Every stat the league scores (all added 2026-11-18 at the user's request, so a stat line adds up to the fantasy points;
 // goalies can score too: Shesterkin had a goal and an assist in week 1)
+// Fantrax renamed the goalie OT-loss column "OL" to "OL+ShL" when the league started counting shootout losses (seen
+// 2026-11-30, applied to the whole season): read either name as OL.
+const statName = c => c.shortName === 'OL+ShL' ? 'OL' : c.shortName;
 const STAT_KEYS = { skater: ['G', 'A', '+/-', 'SOG', 'PPG', 'PPA', 'SHG', 'SHA', 'FOW', 'Hit', 'Blk', 'GWG', 'PIM'],
   goalie: ['W', 'OL', 'GA', 'SV', 'SHO', 'G', 'A', 'PPG', 'PPA', 'SHG', 'SHA', 'PIM'] };
 async function weekStats(m, start, end) {
@@ -296,7 +299,7 @@ async function weekStats(m, start, end) {
   const d = await fx('getPlayerStats', { statusOrTeamFilter: 'ALL', searchName: m.player, positionOrGroup: isG ? 'POS_201' : 'HOCKEY_SKATING', startDate: start, endDate: end, timeframeTypeCode: 'BY_DATE', pageNumber: '1', maxResultsPerPage: '50' });
   const hc = d.tableHeader.cells, row = d.statsTable.find(x => x.scorer.scorerId === m.scorerId);
   if (!row) return null;
-  const col = name => hc.findIndex(c => c.shortName === name && /#/.test(c.key || ''));
+  const col = name => hc.findIndex(c => statName(c) === name && /#/.test(c.key || ''));
   const num = i => (i < 0 ? 0 : parseFloat(String(row.cells[i].content).replace(/,/g, '')) || 0);
   const stats = {};
   for (const k of STAT_KEYS[isG ? 'goalie' : 'skater']) stats[k] = num(col(k));
@@ -335,7 +338,7 @@ window.fxCardStats = async function (entry) {
     const d = await fx('getPlayerStats', { statusOrTeamFilter: 'ALL', searchName: c.name, positionOrGroup: isG ? 'POS_201' : 'HOCKEY_SKATING', startDate: entry.start, endDate: entry.end, timeframeTypeCode: 'BY_DATE', pageNumber: '1', maxResultsPerPage: '50' });
     const hc = d.tableHeader.cells, rows = d.statsTable.filter(x => x.scorer.name === c.name), row = rows.find(x => x.scorer.teamShortName === c.nhl) || rows[0];
     if (!row) continue;
-    const col = name => hc.findIndex(x => x.shortName === name && /#/.test(x.key || ''));
+    const col = name => hc.findIndex(x => statName(x) === name && /#/.test(x.key || ''));
     const num = i => (i < 0 ? 0 : parseFloat(String(row.cells[i].content).replace(/,/g, '')) || 0);
     c.stats = { GP: num(col('GP')) };
     for (const k of STAT_KEYS[isG ? 'goalie' : 'skater']) c.stats[k] = num(col(k));
@@ -377,7 +380,7 @@ window.fxActiveCards = async function (entry) {
     for (let pg = 1; pg <= pages; pg++) {
       const t = await fx('getPlayerStats', { statusOrTeamFilter: 'ALL', positionOrGroup: grp, startDate: entry.start, endDate: entry.end, timeframeTypeCode: 'BY_DATE', pageNumber: String(pg), maxResultsPerPage: '500', sortType: 'SCORE' });
       pages = (t.paginatedResultSet && t.paginatedResultSet.totalNumPages) || 1;
-      const hc = t.tableHeader.cells, col = n => hc.findIndex(x => x.shortName === n && /#/.test(x.key || '')), iF = hc.findIndex(c => c.key === 'fpts');
+      const hc = t.tableHeader.cells, col = n => hc.findIndex(x => statName(x) === n && /#/.test(x.key || '')), iF = hc.findIndex(c => c.key === 'fpts');
       for (const r of t.statsTable) {
         const sc = r.scorer;
         if (!need.has(sc.scorerId)) continue;
