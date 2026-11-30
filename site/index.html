@@ -1165,6 +1165,9 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
   // Podiums from before the league's records start (2013-14): only the top three are known, so they show on the manager
   // profile header only and don't count anywhere else (podium tiles, finishes, standings). From the user, 2026-11-29.
   const LEGACY_PODIUMS = { "2010-11": { Ronnie: 1, Will: 2, Vin: 3 }, "2012-13": { Danny: 1 } };
+  // they DO count toward titles, 2nd and 3rd place counts, podiums and finals (1st and 2nd played the final), never toward
+  // seasons played or playoff trips (the user's rule, 2026-11-30). legacyPlaces(m) = [[season, place], ...]
+  const legacyPlaces = m => Object.entries(LEGACY_PODIUMS).filter(([, p]) => p[m]).map(([y, p]) => [y, p[m]]);
   const medalIcon = p => MEDALS[p] || "";
   const placeText = p => p ? (MEDALS[p] ? MEDALS[p] + " " : "") + ord(p) : null;
   let fSort = { key: "m", dir: 1 }, hSort = { key: "pct", dir: -1 }, hPair = null, hSeason = null, sSort = { key: "reg", dir: 1 }, hMgr = null, hLog = null, pSort = { key: "titles", dir: -1 };
@@ -2144,6 +2147,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       ss[r]++; ss.gr++;
     });
     Object.values(champs).forEach(m => { if (A[m]) A[m].titles++; });
+    mgrs.forEach(m => legacyPlaces(m).forEach(([, p]) => { const a = A[m]; if (p === 1) a.titles++; if (p === 2) a.p2 = (a.p2 || 0) + 1; if (p === 3) a.p3 = (a.p3 || 0) + 1; }));
     done.forEach(y => Object.entries(finals[y]).forEach(([m, p]) => {
       if (!A[m]) return;
       if (p === 2) A[m].p2 = (A[m].p2 || 0) + 1;
@@ -2445,9 +2449,10 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       const titles = Object.entries(champs).filter(([, c]) => c === m).map(([y]) => y);
       const mine = sides.filter(x => x.m === m), mineN = mine.filter(x => !x.odd);
       const places = done.map(y => [y, finals[y][m]]).filter(x => x[1]);
-      const bestP = places.length ? Math.min(...places.map(x => x[1])) : null, worstP = places.length ? Math.max(...places.map(x => x[1])) : null;
-      const yearsAt = p => places.filter(x => x[1] === p).map(x => x[0].slice(2)).join(", ");
-      const podiums = places.filter(x => x[1] <= 3).length;
+      const placesAll = legacyPlaces(m).concat(places); // best finish and podiums include the pre-2013 podiums; worst finish doesn't
+      const bestP = placesAll.length ? Math.min(...placesAll.map(x => x[1])) : null, worstP = places.length ? Math.max(...places.map(x => x[1])) : null;
+      const yearsAt = p => placesAll.filter(x => x[1] === p).map(x => x[0].slice(2)).join(", ");
+      const podiums = placesAll.filter(x => x[1] <= 3).length;
       const head = h("div", { class: "mgr-head" },
         logos[m] ? h("img", { class: "logo xl", src: logos[m], alt: "", width: "72", height: "72", onerror: e => e.target.remove() }) : null,
         h("div", null, h("div", { class: "champ-name" }, m),
@@ -2619,6 +2624,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       if (I.fin) [I.fin.m, I.fin.opp].forEach(m => { if (P[m]) P[m].fin++; });
       Object.entries(finals[y] || {}).forEach(([m, pl]) => { if (!P[m]) return; if (pl === 1) P[m].titles++; if (pl === 2) P[m].p2++; if (pl === 3) P[m].p3++; });
     });
+    mgrs.forEach(m => legacyPlaces(m).forEach(([, pl]) => { const a = P[m]; if (!a) return; if (pl <= 2) a.fin++; if (pl === 1) a.titles++; if (pl === 2) a.p2++; if (pl === 3) a.p3++; }));
     mgrs.forEach(m => { const a = P[m], n = a.w + a.l + a.t, cn = a.cw + a.cl + a.ct; a.pct = n ? (a.w + a.t / 2) / n : null; a.n = n; a.cpct = cn ? (a.cw + a.ct / 2) / cn : null; a.cn = cn; });
     const noConsol = pSeasons.filter(y => !pinfo[y].consol.length);
     const pcols = [["m", "Manager"], ["trips", "Trips"], ["w", "Record"], ["pct", "Win %"], ["pf", "PF"], ["pa", "PA"], ["fin", "Finals"], ["titles", "Titles"], ["p2", "2nd"], ["p3", "3rd"],
@@ -2677,7 +2683,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       card("Closest playoff game", pickN(pWins, (a, b) => (a.p - a.q) - (b.p - b.q)).map(x => ({ v: "+" + fmt(x.p - x.q), m: x.m, sub: "over " + x.opp + " · " + pWhen(x) }))),
       card("Biggest upset", pickN(ups, (a, b) => (pinfo[b.s].seed[b.m] - pinfo[b.s].seed[b.opp]) - (pinfo[a.s].seed[a.m] - pinfo[a.s].seed[a.opp])).map(x => ({ v: "No. " + pinfo[x.s].seed[x.m], m: x.m, sub: "over No. " + pinfo[x.s].seed[x.opp] + " " + x.opp + " · " + pWhen(x) }))),
       card("Most points in a final", pickN(finalsPts, (a, b) => b.p - a.p).map(x => ({ v: fmt(x.p), m: x.m, sub: (res(x) === "W" ? "beat " : "lost to ") + x.opp + " · " + x.s }))),
-      card("Most titles", pickN(mgrs.filter(m => P[m].titles), (a, b) => P[b].titles - P[a].titles || P[b].fin - P[a].fin).map(m => ({ v: "🏆 " + P[m].titles, m, sub: Object.entries(champs).filter(([, c]) => c === m).map(([y]) => y.slice(2)).join(", ") }))),
+      card("Most titles", pickN(mgrs.filter(m => P[m].titles), (a, b) => P[b].titles - P[a].titles || P[b].fin - P[a].fin).map(m => ({ v: "🏆 " + P[m].titles, m, sub: legacyPlaces(m).filter(x => x[1] === 1).map(x => x[0]).concat(Object.entries(champs).filter(([, c]) => c === m).map(([y]) => y)).map(y => y.slice(2)).join(", ") }))),
       card("Best playoff win %", pickN(mgrs.filter(m => P[m].n >= 6), (a, b) => P[b].pct - P[a].pct || P[b].w - P[a].w).map(m => ({ v: P[m].pct.toFixed(3).replace(/^0/, ""), m, sub: rec3(P[m]) + " in the playoffs" })))];
 
     // playoff rivalries: pairs who've met most in the championship bracket
