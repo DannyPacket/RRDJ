@@ -20,7 +20,7 @@ const reasonOf = h => {
   return null;
 };
 const RULES = [['Suspension'], ['Injury'], ['Illness'], ['Personal'], ['Rest'], ['Healthy scratch']];
-const HURT = /(injured|hurt) (during|in|on|versus|vs\.?|against|late in|early in)|left .{0,60}(game|contest|matchup|loss|win)|exited|didn't return|did not return|won't return|will not return|unable to finish|blocking a shot/i;
+const HURT = /(injured|hurt) (during|in|on|versus|vs\.?|against|late in|early in)|left .{0,60}(game|contest|matchup|loss|win)|exited|didn't return|did not return|won't return|will not return|unlikely to return|before exiting|unable to finish|blocking a shot/i;
 const out = [];
 for (const r of missed) {
   const items = (news[r.sid] || []).map(([t, h, a]) => ({ d: day(t), head: h, text: h + ' ' + a }));

@@ -356,7 +356,10 @@ const NEWS = {
     ['2026-11-17', "Tim's Connor McDavid ran his season-opening point streak to 23 games, tying Wayne Gretzky's 1988-89 run for the third-longest ever. Tom's Cutter Gauthier added a hat trick in a loss to St. Louis: his fourth of the month, an NHL first for one calendar month. Will's Matthew Schaefer scored three too, joining Phil Housley and Hannu Virta as the only teenage defensemen with an NHL hat trick."],
     ['2026-11-19', "Both streaks ended the same night: Tampa held Edmonton to one goal and McDavid's run stopped at 23, and Gauthier's goal streak ended at 10, one shy of Teemu Selanne's Ducks record. The Lightning put Jefe's Brandon Hagel on injured reserve."],
     ['2026-11-21', "Rough day for the injury list: Ronnie's Nathan MacKinnon is out 12 weeks, and Jefe's Connor Bedard needs surgery on his right shoulder and could miss three months. On the ice, Joe's Elias Lindholm had four goals and an assist in Boston's 7-5 win over Washington, Tom's Sam Bennett had a hat trick, and Tom's Jake Neighbours tied the Blues record with five assists."],
-    ['2026-11-22', "Danny's Jake Oettinger blanked Pittsburgh 1-0, his fifth shutout of the season. Hallie's Leon Draisaitl reached 1,100 career points. And the big one: Detroit traded Vin's Dylan Larkin to Montreal for Samuel Montembeault, Kirby Dach, prospect Michael Hage and picks."]
+    ['2026-11-22', "Danny's Jake Oettinger blanked Pittsburgh 1-0, his fifth shutout of the season. Hallie's Leon Draisaitl reached 1,100 career points. And the big one: Detroit traded Vin's Dylan Larkin to Montreal for Samuel Montembeault, Kirby Dach, prospect Michael Hage and picks."],
+    ['2026-11-23', "Vin's Dylan Larkin made his Canadiens debut the day after the trade and picked up an assist in a 2-1 loss to the Kings. Jefe's Connor Bedard had his shoulder surgery the same day and is expected back in about four months."],
+    ['2026-11-25', "Zac's Mackenzie Blackwood made 28 saves in a 6-0 shutout of Montreal."],
+    ['2026-11-27', "Will's Leo Carlsson went on injured reserve with an upper-body injury, and Vin's Jimmy Snuggerud landed on IR the same day. A day later Vancouver put Will's Elias Pettersson on IR too."],
   ]
 };
 // The user's own storyline for a week's headline game, by season and week; it prints right after the high-score lead
