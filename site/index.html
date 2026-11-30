@@ -47,6 +47,9 @@ body { background: var(--ice); color: var(--ink); font-family: var(--body); font
 
 /* Header */
 header { background: var(--board); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; }
+/* no scroll anchoring: when the header shrinks (before the margin under it takes up the space), the browser would pull the
+   page back up by the height it lost, which threw a slow scroll back to the top */
+html, body, header { overflow-anchor: none; }
 html { scroll-padding-top: 170px; }
 /* once you scroll, the header shrinks to the title line, tabs and pickers */
 header.stuck .wrap { padding-block: 10px 10px; gap: 8px; }
