@@ -365,6 +365,8 @@ table.alltime.pw-table { min-width: 0; width: 100%; }
 table.pw-table tr.pw-cut td { border-top: 2px dashed var(--red); }
 table.pw-table tr.pw-consol td { color: var(--muted); }
 table.pw-table tr.pw-consol td .mgr { color: var(--ink); }
+table.ptable .pw-cdiv { border-left: 2px solid var(--red); }
+.pw-star { color: var(--red); font-weight: 700; margin-left: 1px; }
 .pw-bye { display: inline-block; margin-left: 6px; font: 600 9.5px var(--mono); text-transform: uppercase; letter-spacing: .05em; padding: 0 4px; border-radius: 3px; background: var(--chip); color: var(--muted); vertical-align: 1px; }
 .bracket { display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: start; }
 .br-col { display: grid; gap: 4px; width: max-content; }
@@ -2653,8 +2655,8 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       const k = pSort.key, rows = mgrs.filter(m => P[m].eligible).sort((x, y) => k === "m" ? pSort.dir * (x < y ? -1 : 1)
         : pSort.dir * ((P[x][k] == null ? -1 : P[x][k]) - (P[y][k] == null ? -1 : P[y][k])) || P[y].fin - P[x].fin || (P[y].pct || 0) - (P[x].pct || 0));
       pWrap.replaceChildren(h("table", { class: "alltime ptable" },
-        h("thead", null, h("tr", { class: "group" }, h("th", { colspan: "2" }, ""), h("th", { colspan: wip ? "10" : "9", class: "grp" }, "Championship"), h("th", { colspan: wip ? "7" : "6", class: "grp" }, "Consolation")),
-          h("tr", null, h("th", null, "#"), pcols.map(([key, label]) => h("th", { class: key === "m" ? null : "r", "aria-sort": k === key ? (pSort.dir < 0 ? "descending" : "ascending") : null },
+        h("thead", null, h("tr", { class: "group" }, h("th", { colspan: "2" }, ""), h("th", { colspan: wip ? "10" : "9", class: "grp" }, "Championship"), h("th", { colspan: wip ? "7" : "6", class: "grp" + (wip ? " pw-cdiv" : "") }, "Consolation")),
+          h("tr", null, h("th", null, "#"), pcols.map(([key, label]) => h("th", { class: (key === "m" ? "" : "r") + (wip && key === "consol" ? " pw-cdiv" : "") || null, "aria-sort": k === key ? (pSort.dir < 0 ? "descending" : "ascending") : null },
           h("button", { type: "button", class: "sort", onclick: () => { pSort = { key, dir: k === key ? -pSort.dir : key === "m" ? 1 : -1 }; drawP(); } }, label, k === key ? (pSort.dir < 0 ? " ▾" : " ▴") : ""))))),
         h("tbody", null, rows.map((m, i) => { const a = P[m]; return h("tr", null,
           h("td", { class: "num rk" }, i + 1), h("td", null, whoLink(m)),
@@ -2666,7 +2668,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
           h("td", { class: "r num" }, a.fin || "–"),
           h("td", { class: "r num" }, a.titles ? "🏆 " + a.titles : "–"),
           h("td", { class: "r num" }, a.p2 || "–"), h("td", { class: "r num" }, a.p3 || "–"),
-          h("td", { class: "r num" }, a.consol || "–"),
+          h("td", { class: "r num" + (wip ? " pw-cdiv" : "") }, a.consol || "–"),
           h("td", { class: "r num" }, a.cn ? a.cw + "-" + a.cl + "-" + a.ct : "–"),
           h("td", { class: "r num" }, a.cpct == null ? "–" : a.cpct.toFixed(3).replace(/^0/, "")),
           h("td", { class: "r num" }, ptsCell(a.cpf, a.cpg)), h("td", { class: "r num" }, ptsCell(a.cpa, a.cpg)),
@@ -2768,7 +2770,9 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       const rows = teamsAll.map(m => {
         const gs = mine.filter(x => x.m === m), rec = { w: 0, l: 0, t: 0 }; let pf = 0, pa = 0, scored = 0;
         gs.forEach(x => { rec[res(x).toLowerCase()]++; if (x.p != null) { pf += x.p; pa += x.q; scored++; } });
-        return { m, place: f[m], seed: I.seed[m], champ: inChamp(m), bye: I.byes.includes(m), rec, pf, pa, scored, n: gs.length };
+        // bye: no game in its bracket's first week (championship or consolation)
+        const firstWk = Math.min(...mine.filter(x => x.type === (inChamp(m) ? "Playoffs" : "Consolation")).map(x => x.wk));
+        return { m, place: f[m], seed: I.seed[m], champ: inChamp(m), bye: gs.length > 0 && !gs.some(x => x.wk === firstWk), rec, pf, pa, scored, n: gs.length };
       }).sort((a, b) => (b.champ - a.champ) || placeOf(a.m) - placeOf(b.m) || (a.seed || 99) - (b.seed || 99));
       const firstConsol = rows.findIndex(r => !r.champ);
       const recTxt = r => r.n ? r.rec.w + "-" + r.rec.l + (r.rec.t ? "-" + r.rec.t : "") : "–";
@@ -2777,11 +2781,11 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         h("tbody", null, rows.map((r, i) => h("tr", { class: (i === firstConsol && i > 0 ? "pw-cut" : "") + (r.champ ? "" : " pw-consol") },
           h("td", { class: "num" }, placeText(r.place) || "–"),
           h("td", null, whoLink(r.m)),
-          h("td", { class: "r num" }, r.seed ? ord(r.seed) : "–", r.bye ? h("span", { class: "pw-bye", title: "First-round bye" }, "bye") : null),
-          h("td", { class: "r num" }, recTxt(r)),
+          h("td", { class: "r num" }, r.seed ? ord(r.seed) : "–"),
+          h("td", { class: "r num" }, recTxt(r), r.bye ? h("span", { class: "pw-star", title: "Had a first-round bye" }, "*") : null),
           h("td", { class: "r num" }, r.scored ? sf(r.pf) : "–"), h("td", { class: "r num" }, r.scored ? sf(r.pa) : "–"),
           h("td", { class: "r num" }, r.scored ? h("span", { class: r.pf > r.pa ? "gain" : r.pf < r.pa ? "drop" : null }, (r.pf > r.pa ? "+" : "") + sf(r.pf - r.pa)) : "–"))))));
-      const capNote = "Final places after the playoffs, " + (rows.length - Math.max(0, firstConsol)) + " consolation teams under the line. Seed = regular-season finish. Record, " + (cat ? "categories won/lost" : "PF, PA and Net") + " count only that team's bracket games" + (rows.some(r => r.n && !r.scored) ? "; games without scores in the sheet count in the record only" : "") + ". Bye = no first-round game.";
+      const capNote = "Final places after the playoffs, " + (rows.length - Math.max(0, firstConsol)) + " consolation teams under the line. Seed = regular-season finish. Record, " + (cat ? "categories won/lost" : "PF, PA and Net") + " count only that team's bracket games" + (rows.some(r => r.n && !r.scored) ? "; games without scores in the sheet count in the record only" : "") + (rows.some(r => r.bye) ? ". * = the team had a first-round bye (one fewer game)" : "") + ".";
       // brackets: the same drawing as this season's Final page
       const wk = w100(y), brackets = wk && (wk.bracket || {}).games ? playoffs(seasonObj(y), wk) : null;
       // that season's records (championship bracket, points seasons)
