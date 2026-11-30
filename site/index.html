@@ -2822,7 +2822,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         card("Highest playoff score", pickN(sp, (a, b) => b.p - a.p).map(x => ({ v: fmt(x.p), m: x.m, sub: "vs " + x.opp + " · " + pWhen(x) }))),
         card("Closest playoff game", pickN(sw, (a, b) => (a.p - a.q) - (b.p - b.q)).map(x => ({ v: "+" + fmt(x.p - x.q), m: x.m, sub: "over " + x.opp + " · " + pWhen(x) }))),
         card("Biggest playoff blowout", pickN(sw, (a, b) => (b.p - b.q) - (a.p - a.q)).map(x => ({ v: "+" + fmt(x.p - x.q), m: x.m, sub: "over " + x.opp + " · " + pWhen(x) }))),
-        sUps.length ? card("Biggest upset", pickN(sUps, (a, b) => (I.seed[b.m] - I.seed[b.opp]) - (I.seed[a.m] - I.seed[a.opp])).map(x => ({ v: "No. " + I.seed[x.m], m: x.m, sub: "over No. " + I.seed[x.opp] + " " + x.opp + " · " + pWhen(x) }))) : null,
+        card("Biggest upset", pickN(sUps, (a, b) => (I.seed[b.m] - I.seed[b.opp]) - (I.seed[a.m] - I.seed[a.opp])).map(x => ({ v: "No. " + I.seed[x.m], m: x.m, sub: "over No. " + I.seed[x.opp] + " " + x.opp + " · " + pWhen(x) }))),
         sFin.length ? card("Points in the final", pickN(sFin, (a, b) => b.p - a.p, 2).map(x => ({ v: fmt(x.p), m: x.m, sub: (res(x) === "W" ? "beat " : "lost to ") + x.opp }))) : null].filter(Boolean) : [];
       // the same four for the consolation bracket (an upset = a team seeded 3+ spots lower won)
       const cpG = pside.filter(x => x.s === y && x.type === "Consolation" && !x.cat && x.p != null), cwG = cpG.filter(x => res(x) === "W");
@@ -2832,7 +2832,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         card("Highest consolation score", pickN(cpG, (a, b) => b.p - a.p).map(x => ({ v: fmt(x.p), m: x.m, sub: "vs " + x.opp + " · " + cWhen(x) }))),
         card("Closest consolation game", pickN(cwG, (a, b) => (a.p - a.q) - (b.p - b.q)).map(x => ({ v: "+" + fmt(x.p - x.q), m: x.m, sub: "over " + x.opp + " · " + cWhen(x) }))),
         card("Biggest consolation blowout", pickN(cwG, (a, b) => (b.p - b.q) - (a.p - a.q)).map(x => ({ v: "+" + fmt(x.p - x.q), m: x.m, sub: "over " + x.opp + " · " + cWhen(x) }))),
-        cUps.length ? card("Biggest consolation upset", pickN(cUps, (a, b) => (I.seed[b.m] - I.seed[b.opp]) - (I.seed[a.m] - I.seed[a.opp])).map(x => ({ v: "No. " + I.seed[x.m], m: x.m, sub: "over No. " + I.seed[x.opp] + " " + x.opp + " · " + cWhen(x) }))) : null].filter(Boolean) : [];
+        card("Biggest consolation upset", pickN(cUps, (a, b) => (I.seed[b.m] - I.seed[b.opp]) - (I.seed[a.m] - I.seed[a.opp])).map(x => ({ v: "No. " + I.seed[x.m], m: x.m, sub: "over No. " + I.seed[x.opp] + " " + x.opp + " · " + cWhen(x) })))].filter(Boolean) : [];
       return $("content").replaceChildren(
         h("div", { class: "pw-season" },
           sec(y + " final standings", panel(seasonTable, h("div", { class: "muted small", style: "margin-top:10px" }, capNote))),
@@ -3037,7 +3037,8 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
             const y1 = n.y + GH / 2, y2 = parent.y + GH / 2, x1 = x(n.r) + W, x2 = x(parent.r), xm = x1 + GAP / 2;
             const path = document.createElementNS(NS, "path");
             path.setAttribute("d", "M" + x1 + " " + y1 + "H" + xm + "V" + y2 + "H" + x2);
-            if (isTitle && n.g && winner(n.g) === lead) path.setAttribute("class", "hot");
+            // the winner's whole path is red, including the line from a first-round bye
+            if (isTitle && ((n.g && winner(n.g) === lead) || n.bye === lead)) path.setAttribute("class", "hot");
             svg.append(path);
           }
         };
