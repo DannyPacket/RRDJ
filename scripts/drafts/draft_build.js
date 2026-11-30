@@ -61,7 +61,10 @@ function season(y, picksIn, live) {
   if (cat) catValues(nhl); else for (const p of nhl) p.pts = pointsFor(p, S);
   const byName = {};
   for (const p of nhl) (byName[norm(p.name)] = byName[norm(p.name)] || []).push(p);
-  const find = name => {
+  // Same name, two players (Vancouver's Elias Pettersson C and D, Sebastian Aho CAR C and NYI D): match the position group
+  // the pick was listed with first, then take the one who scored more.
+  const grp = x => /G/.test(x) ? 'G' : String(x).split(/[/,]/).every(p => p === 'D') ? 'D' : 'F';
+  const find = (name, pos) => {
     let k = norm(name); k = ALIAS[k] || k;
     let c = byName[k];
     if (!c) { // same last name, first names that start alike (Alex/Alexander, Mike/Michael)
@@ -69,13 +72,14 @@ function season(y, picksIn, live) {
       c = nhl.filter(p => { const [f2, ...r2] = norm(p.name).split(' '); return r2.join(' ') === last && (f2.startsWith(f.slice(0, 3)) || f.startsWith(f2.slice(0, 3))); });
       if (!c.length) return null;
     }
-    return c.slice().sort((a, b) => b.pts - a.pts)[0]; // two players, one name (Sebastian Aho): the one who mattered
+    const want = pos ? grp(pos) : null, fits = p => want && grp(p.pos) === want ? 1 : 0;
+    return c.slice().sort((a, b) => fits(b) - fits(a) || b.pts - a.pts)[0];
   };
   const sorted = nhl.map(p => p.pts).sort((a, b) => b - a);
   const rankOf = pts => sorted.findIndex(v => v <= pts + 1e-9) + 1;
   const unmatched = [];
   const picks = picksIn.map((p, i) => {
-    const n = find(p.name);
+    const n = find(p.name, p.pos);
     if (!n && !live) unmatched.push(p.name);
     let pts = n ? n.pts : (cat ? null : 0), gp = n ? n.gp : 0;
     if (live && p.fx) { pts = p.fx[0]; gp = p.fx[1]; }

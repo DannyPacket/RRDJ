@@ -166,7 +166,8 @@ for (const t of all) {
       const pts = tp ? (tp.pts != null ? tp.pts : Object.values(tp.byWeek || {}).reduce((a, v) => a + (v || 0), 0)) : null;
       const gp = tp && (tp.gp != null ? tp.gp : tp.gpByWeek ? Object.values(tp.gpByWeek).reduce((a, v) => a + v, 0) : null);
       const ao = asof[t.id] && asof[t.id][p.name];
-      const id = pid[norm(p.name)] || (ao && ao.id);
+      // NHL id for the headshot: trade_asof.js's match (it checks position, so two players with one name don't mix) before the name-only map
+      const id = (ao && ao.id) || pid[norm(p.name)];
       // Yahoo: regular-season stat line over the weeks the tracker counts, then playoff/consolation weeks if he was still there
       let yReg = null, yPost = null, yGP = null;
       if (yts[s.id] && tp && tp.byWeek && !tp.statsByWeek) {
@@ -198,8 +199,7 @@ for (const t of all) {
         // who gave him up and how that team got him (draft, pickup, waivers, trade); in a 3-team deal, the team whose records show him
         ...(() => { for (const g of giver) { const a = acquired(t, p.name, g); if (a) return { from: g, acquired: a }; } return { from: giver.join(' & '), acquired: null }; })(),
         path: (() => { for (const g of giver) { const j = journey(t, p.name, g); if (j.length) return j; } return []; })(),
-        past: pastOwners(p.name, t),
-        prevTrades: done.filter(d => d.moves.some(m => norm(m.name) === norm(p.name))).map(d => { const m = d.moves.find(m => norm(m.name) === norm(p.name)); return { season: d.season, week: d.week, from: m.from, to: m.to }; })
+        // (past owners / earlier trades of the player across seasons are no longer shown on the card: the path above is that season only)
       };
     });
     const st = before && before.standings.find(r => r.mgr === x.mgr);

@@ -428,6 +428,49 @@ table.rivals { min-width: 760px; }
 .mgr-head { display: flex; align-items: center; gap: 16px; }
 .mgr-head .champ-name { font-size: 40px; }
 .logo.xl { width: 72px; height: 72px; }
+/* Injuries tab (mockup) */
+.inj { display: grid; gap: 18px; }
+.inj-chip { display: inline-block; font: 600 10.5px var(--mono); letter-spacing: .03em; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; background: var(--chip); color: var(--ink); white-space: nowrap; }
+.inj-chip.inj { background: color-mix(in srgb, var(--red) 28%, var(--board)); }
+.inj-chip.ill { background: color-mix(in srgb, #E0A800 32%, var(--board)); }
+.inj-chip.sus { background: color-mix(in srgb, #8A4FD0 30%, var(--board)); }
+.inj-chip.per { background: color-mix(in srgb, var(--blue) 28%, var(--board)); }
+.inj-chip.unk { background: var(--chip); color: var(--muted); }
+.inj-scroll { overflow-x: auto; }
+table.inj-tbl, table.inj-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+.inj-tbl th, .inj-tbl td, .inj-grid th, .inj-grid td { padding: 6px 7px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.inj-tbl thead th, .inj-grid thead th { font: 600 10.5px var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+/* numbers centred in both tables; the manager column stays left */
+.inj-tbl .r, .inj-grid .r, .inj-grid tfoot td { text-align: center; }
+.inj-tbl td.b { font-weight: 700; }
+.inj-tbl tr.click { cursor: pointer; } .inj-tbl tr.click:hover td, .inj-tbl tr.open td { background: var(--chip); }
+.inj-tbl td.inj-wk { text-align: center; font-size: 12px; min-width: 26px; }
+.inj-open > td { padding: 12px 10px 16px; white-space: normal; }
+.inj-weeks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.inj-weeks .inj-detail { margin-top: 0; }
+@media (max-width: 900px) { .inj-weeks { grid-template-columns: 1fr; } }
+.inj-grid td.inj-cell, .inj-grid tfoot td { text-align: center; }
+.inj-grid td b, .inj-grid tfoot b { display: block; font-size: 15px; }
+.inj-grid small { display: block; font: 500 10px var(--mono); color: var(--muted); text-transform: none; letter-spacing: 0; }
+.inj-grid td.click { cursor: pointer; } .inj-grid td.on { outline: 2px solid var(--ink); outline-offset: -2px; }
+.inj-grid tfoot th, .inj-grid tfoot td { border-top: 2px solid var(--line); border-bottom: 0; }
+.inj-detail { display: grid; gap: 8px; align-content: start; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--board); white-space: normal; }
+.inj-p { display: grid; gap: 3px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.inj-hurt { color: var(--red); font-weight: 600; }
+.inj-tbl td.inj-wk { line-height: 1.1; }
+.inj-tbl td.inj-wk .inj-wkn { display: block; }
+.inj-tbl td.inj-wk .inj-wlt { min-width: 14px; padding: 0 3px; font: 700 9px var(--mono); margin-top: 2px; }
+.inj-tbl th.sortable, .inj-grid th.sortable { cursor: pointer; user-select: none; }
+.inj-tbl th.sortable:hover, .inj-grid th.sortable:hover, .inj-tbl th.cur, .inj-grid th.cur { color: var(--ink); }
+.inj-grid thead th:first-child small { text-align: left; }
+.iall td.ifin { white-space: nowrap; }
+.inj-cres { display: block; margin-top: 3px; font: 600 10px var(--mono); color: var(--ink); white-space: nowrap; }
+.inj-cres .inj-wlt { min-width: 14px; padding: 0 3px; font-size: 9.5px; }
+.inj-res { font: 600 12.5px var(--mono); }
+.inj-wlt { display: inline-block; min-width: 18px; text-align: center; border-radius: 4px; padding: 0 4px; color: var(--board); background: var(--muted); }
+.inj-wlt.W { background: var(--win); } .inj-wlt.L { background: var(--red); }
+.inj-rec { font: 500 11px var(--mono); color: var(--muted); margin: 2px 0 0 28px; }
+.inj-note { font-style: italic; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .tile { display: grid; gap: 2px; align-content: start; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--board); }
 .tile .pos { font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
@@ -736,7 +779,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     <h1 id="league">Rene Rancourt's Day Job</h1>
     <div class="weekline"><span class="wk" id="wk">Weekly report</span><span class="dates" id="dates"></span></div>
     <div class="rink" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    <nav class="tabs" aria-label="View"><button type="button" id="tab-week" aria-pressed="true">Weekly report</button><button type="button" id="tab-history" aria-pressed="false">League history</button><button type="button" id="tab-seasons" aria-pressed="false">Season history</button><button type="button" id="tab-manager" aria-pressed="false">Manager history</button><button type="button" id="tab-playoffs" aria-pressed="false">Playoff history</button><button type="button" id="tab-drafts" aria-pressed="false">Draft history</button><button type="button" id="tab-trades" aria-pressed="false">Trade history</button><button type="button" id="tab-insights" aria-pressed="false">Insights</button><button type="button" id="tab-league" aria-pressed="false">League details</button></nav>
+    <nav class="tabs" aria-label="View"><button type="button" id="tab-week" aria-pressed="true">Weekly report</button><button type="button" id="tab-history" aria-pressed="false">League history</button><button type="button" id="tab-seasons" aria-pressed="false">Season history</button><button type="button" id="tab-manager" aria-pressed="false">Manager history</button><button type="button" id="tab-playoffs" aria-pressed="false">Playoff history</button><button type="button" id="tab-drafts" aria-pressed="false">Draft history</button><button type="button" id="tab-trades" aria-pressed="false">Trade history</button><button type="button" id="tab-injuries" aria-pressed="false">Injuries</button><button type="button" id="tab-insights" aria-pressed="false">Insights</button><button type="button" id="tab-league" aria-pressed="false">League details</button></nav>
     <div class="picker" id="hpicker" hidden></div>
     <div class="picker" id="picker">
       <div class="pick-row"><label for="season">Season</label>
@@ -1112,9 +1155,13 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
 
   // League history tab: everything here is computed from DATA.history (every game in the sheet since the first season).
   const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  // medals for the final top three, shared by every page: medalIcon(2) = "🥈"; placeText(2) = "🥈 2nd", placeText(5) = "5th"
+  const MEDALS = { 1: "🥇", 2: "🥈", 3: "🥉" };
+  const medalIcon = p => MEDALS[p] || "";
+  const placeText = p => p ? (MEDALS[p] ? MEDALS[p] + " " : "") + ord(p) : null;
   let fSort = { key: "m", dir: 1 }, hSort = { key: "pct", dir: -1 }, hPair = null, hSeason = null, sSort = { key: "reg", dir: 1 }, hMgr = null, hLog = null, pSort = { key: "titles", dir: -1 };
 
-  const TABS = ["week", "history", "seasons", "manager", "playoffs", "drafts", "trades", "insights", "league"];
+  const TABS = ["week", "history", "seasons", "manager", "playoffs", "drafts", "trades", "injuries", "insights", "league"];
   function setTab(view) {
     TABS.forEach(t => $("tab-" + t).setAttribute("aria-pressed", t === view ? "true" : "false"));
     $("picker").hidden = view !== "week";
@@ -1123,8 +1170,10 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
   // History and draft pages put their season/manager picker in the sticky header, under the tabs, with ‹ › arrows.
   // newestFirst: the select lists the newest first, so ‹ (older) moves down the list.
   function headerFilter(label, sel, newestFirst) {
-    const step = d => { const i = sel.selectedIndex + (newestFirst ? -d : d); if (i < 0 || i >= sel.options.length) return; sel.selectedIndex = i; sel.dispatchEvent(new Event("change")); };
-    const arrows = () => { prev.disabled = newestFirst ? sel.selectedIndex >= sel.options.length - 1 : sel.selectedIndex <= 0; next.disabled = newestFirst ? sel.selectedIndex <= 0 : sel.selectedIndex >= sel.options.length - 1; };
+    // the next option in that direction that can be picked (greyed-out ones are skipped)
+    const nextIdx = d => { const s2 = newestFirst ? -d : d; for (let i = sel.selectedIndex + s2; i >= 0 && i < sel.options.length; i += s2) if (!sel.options[i].disabled) return i; return -1; };
+    const step = d => { const i = nextIdx(d); if (i < 0) return; sel.selectedIndex = i; sel.dispatchEvent(new Event("change")); };
+    const arrows = () => { prev.disabled = nextIdx(-1) < 0; next.disabled = nextIdx(1) < 0; };
     const prev = h("button", { type: "button", class: "wk-arrow", "aria-label": "Previous " + label.toLowerCase(), title: "Previous " + label.toLowerCase(), onclick: () => step(-1) }, "‹");
     const next = h("button", { type: "button", class: "wk-arrow", "aria-label": "Next " + label.toLowerCase(), title: "Next " + label.toLowerCase(), onclick: () => step(1) }, "›");
     sel.addEventListener("change", arrows); arrows();
@@ -1205,7 +1254,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     // 🥇🥈🥉 for the season's final top three (completed seasons; history.finals = final places after the playoffs)
     function medal(sid, m) {
       const place = ((DATA.history || {}).finals || {})[sid] && DATA.history.finals[sid][m];
-      const icon = { 1: "🥇", 2: "🥈", 3: "🥉" }[place];
+      const icon = medalIcon(place);
       return icon ? h("span", { class: "medal", title: (place === 1 ? "Champion" : place === 2 ? "Finished 2nd" : "Finished 3rd") + " in " + sid, "aria-label": place === 1 ? "champion" : "finished " + (place === 2 ? "2nd" : "3rd") }, icon) : null;
     }
     // "#27→#3 +24": overall pick, finish rank, and spots gained (green) or lost (red)
@@ -1402,6 +1451,142 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
   // Insights tab: all-play standings and luck (every points season, from history.games), points left on the bench and
   // wire hits (Fantrax seasons: season.insights, built from Fantrax's weekly lineups by fxInsights in fantrax_pull.js).
   let iSeason = null, iSort = { key: "pct", dir: -1 }, iWireOpen = null;
+  // ---- Injuries tab (mockup, 2026-11-29): games lost by players in each manager's Active lineup spots, by reason.
+  // injuries.json: { through, weeks: [{week, start, end, partial}], managers: { mgr: { week: { possible, lost: {reason: n}, players: [...] } } } }
+  // possible = games his Active players' NHL teams played that week; lost = the ones they missed (goalies only for injury/illness/suspension).
+  // injSort: the By manager table's sort (default most games lost first); injSortWk: the By week grid's own sort,
+  // null = follow the By manager order
+  let INJ = null, injOpen = null, injSel = null, injSort = { key: "lost", dir: -1 }, injSortWk = null;
+  const INJ_R = [["Injury", "inj", "Injury"], ["Illness", "ill", "Illness"], ["Suspension", "sus", "Suspension"], ["Personal", "per", "Personal"], ["Unknown", "unk", "No reason given"]];
+  function showInjuries(push) {
+    setTab("injuries");
+    if (push) setHash("injuries");
+    $("wk").textContent = "Injuries";
+    $("season-eyebrow").textContent = "Games lost from Active lineups";
+    $("dates").textContent = "";
+    if (INJ) return renderInjuries();
+    $("content").replaceChildren(h("p", { id: "status" }, "Loading the injury report…"));
+    fetch("injuries.json", { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(x => { INJ = x; if ($("tab-injuries").getAttribute("aria-pressed") === "true") renderInjuries(); })
+      .catch(() => $("content").replaceChildren(h("p", { id: "status" }, "The injury report couldn't load.")));
+  }
+  function renderInjuries() {
+    const S = DATA.seasons.find(s => s.id === INJ.season) || {}, LG = S.logos || {};
+    $("season-eyebrow").textContent = INJ.season + " season · Fantrax · through " + day(INJ.through);
+    const W = INJ.weeks, M = INJ.managers, mgrs = Object.keys(M);
+    const sumLost = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
+    const pctOf = (l, p) => p ? l / p * 100 : 0, pctTxt = (l, p) => p ? pctOf(l, p).toFixed(1) + "%" : "–";
+    const tot = m => { const r = { lost: {}, possible: 0, hurt: 0 }; for (const w of W) { const c = M[m][w.week]; r.possible += c.possible;
+      for (const [k, v] of Object.entries(c.lost)) r.lost[k] = (r.lost[k] || 0) + v; r.hurt += c.players.filter(p => p.hurtIn).length; } r.n = sumLost(r.lost); return r; };
+    const T = Object.fromEntries(mgrs.map(m => [m, tot(m)]));
+    const weekN = (m, wk) => sumLost(M[m][wk].lost);
+    const val = (m, key) => key === "mgr" ? m : key === "lost" ? T[m].n : key === "games" ? T[m].possible : key === "pct" ? pctOf(T[m].n, T[m].possible)
+      : key[0] === "w" ? weekN(m, +key.slice(1)) : (T[m].lost[key] || 0);
+    const sortBy = sk => mgrs.slice().sort((a, b) => { const x = val(a, sk.key), y = val(b, sk.key);
+      const c = typeof x === "string" ? x.localeCompare(y) : x - y; return c * sk.dir || T[b].n - T[a].n || a.localeCompare(b); });
+    const order = sortBy(injSort), orderWk = injSortWk ? sortBy(injSortWk) : order;
+    // clickable header: same key flips the direction; names sort A-Z first, numbers most first
+    const arrow = (sk, key) => sk && sk.key === key ? (sk.dir > 0 ? " ▲" : " ▼") : "";
+    const sortTh = (label, key, cls) => h("th", { class: "sortable" + (cls ? " " + cls : "") + (injSort.key === key ? " cur" : ""), title: "Sort",
+      onclick: () => { injSort = injSort.key === key ? { key, dir: -injSort.dir } : { key, dir: key === "mgr" ? 1 : -1 }; renderInjuries(); } }, label, arrow(injSort, key));
+    // the By week grid: its own sort when clicked; a third click on the same column goes back to following By manager
+    const sortThWk = (label, key, cls, sub) => h("th", { class: "sortable" + (cls ? " " + cls : "") + (injSortWk && injSortWk.key === key ? " cur" : ""), title: "Sort",
+      onclick: () => { const first = key === "mgr" ? 1 : -1;
+        injSortWk = !injSortWk || injSortWk.key !== key ? { key, dir: first } : injSortWk.dir === first ? { key, dir: -first } : null; renderInjuries(); } }, label, arrow(injSortWk, key), sub || null);
+    const mgrTag = m => h("span", { class: "dmgr" }, avatar(m, LG[m], 22, "sm"), h("span", { class: "mgr" }, m));
+    // current record and place, from the latest week's standings, under the name in By manager
+    const lastWk = (S.weeks || []).filter(w => w.week !== 100 && w.standings).sort((a, b) => b.week - a.week)[0];
+    const recOf = m => { const r = lastWk && lastWk.standings.find(x => x.mgr === m); return r ? h("div", { class: "inj-rec" }, r.w + "-" + r.l + (r.t ? "-" + r.t : "") + " · " + ord(r.rank)) : null; };
+    // heat: share of possible games lost that week (20% or more = darkest)
+    const heat = (l, p) => { const x = Math.min(1, pctOf(l, p) / 20); return l ? "background:color-mix(in srgb, var(--red) " + Math.round(12 + x * 60) + "%, var(--board))" : ""; };
+
+    // ---- record boxes
+    const league = { n: 0, possible: 0 }; for (const m of mgrs) { league.n += T[m].n; league.possible += T[m].possible; }
+    let worstWk = null; for (const m of mgrs) for (const w of W) { const c = M[m][w.week], n = sumLost(c.lost); if (!worstWk || n > worstWk.n) worstWk = { m, w: w.week, n, p: c.possible }; }
+    const injOnly = m => T[m].lost.Injury || 0, byInj = mgrs.slice().sort((a, b) => injOnly(b) - injOnly(a));
+    const healthiest = order[order.length - 1];
+    const tile = (label, val, sub) => h("div", { class: "tile" }, h("span", { class: "pos" }, label), h("span", { class: "tile-v num" }, val), h("span", { class: "muted small" }, sub));
+    const tiles = h("div", { class: "tiles" },
+      tile("Games lost", String(league.n), pctTxt(league.n, league.possible) + " of " + league.possible + " Active games"),
+      tile("Hardest hit", byInj[0], injOnly(byInj[0]) + " games to injury · " + pctTxt(T[byInj[0]].n, T[byInj[0]].possible) + " of his games"),
+      tile("Healthiest", healthiest, T[healthiest].n + " games lost all season"),
+      tile("Worst week", worstWk.m + " · wk " + worstWk.w, worstWk.n + " games lost · " + pctTxt(worstWk.n, worstWk.p)),
+      tile("Hurt mid-game", String(mgrs.reduce((a, m) => a + T[m].hurt, 0)), "Active players injured during a game"));
+
+    // ---- one manager's week: the players behind the number
+    // that week's matchup for the manager: "W 182.2 – 172.7 vs Jefe" (none yet for a week in progress)
+    const game = (m, wk) => {
+      const e = (S.weeks || []).find(x => x.week === wk), g = e && (e.matchups || []).find(x => x.a === m || x.b === m);
+      if (!g) return null;
+      const mine = g.a === m ? g.ap : g.bp, theirs = g.a === m ? g.bp : g.ap;
+      return { mine, theirs, opp: g.a === m ? g.b : g.a, r: mine > theirs ? "W" : mine < theirs ? "L" : "T" };
+    };
+    const result = (m, wk) => {
+      const g = game(m, wk);
+      if (!g) return h("div", { class: "inj-res muted" }, "Matchup in progress");
+      return h("div", { class: "inj-res" }, h("span", { class: "inj-wlt " + g.r }, g.r), " " + fmt(g.mine) + " – " + fmt(g.theirs) + " vs " + g.opp);
+    };
+    // the heatmap cell's last line: result and score, no opponent
+    const cellRes = (m, wk) => { const g = game(m, wk); return g ? h("span", { class: "inj-cres" }, h("span", { class: "inj-wlt " + g.r }, g.r), " " + fmt(g.mine) + "–" + fmt(g.theirs)) : h("span", { class: "inj-cres muted" }, "in progress"); };
+    // withMgr: the By week grid names the manager; inside a manager's own row the boxes just say the week
+    const detail = (m, w, withMgr) => {
+      const c = M[m][w.week];
+      if (!c.players.length) return h("div", { class: "muted small" }, "No games lost in week " + w.week + ".");
+      return h("div", { class: "inj-detail" },
+        h("div", { class: "subhead" }, (withMgr ? m + " · " : "") + "Week " + w.week + " (" + day(w.start) + " – " + day(w.end) + (w.partial ? ", so far" : "") + ")"),
+        result(m, w.week),
+        h("div", { class: "muted small" }, sumLost(c.lost) + " of " + c.possible + " Active games lost (" + pctTxt(sumLost(c.lost), c.possible) + ")"),
+        c.players.map(p => h("div", { class: "inj-p" },
+          h("div", { class: "tt-row" }, h("span", null, h("span", { class: "mgr" }, p.name), h("span", { class: "muted small" }, " " + [p.nhl, p.pos].join(" · "))),
+            // the chip names the kind of injury when the news gives one ("Lower body", "Undisclosed"), else the reason
+            h("span", { class: "inj-chip " + INJ_R.find(r => r[0] === p.reason)[1] }, p.reason === "Unknown" ? "No reason given" : p.reason === "Injury" && p.type ? p.type : p.reason)),
+          h("div", { class: "small" }, h("b", null, "Missed " + p.missed + " of " + p.teamGames), " · " + p.dates.map(day).join(", "),
+            p.hurtIn ? h("span", { class: "inj-hurt" }, " · hurt in game " + day(p.hurtIn)) : null,
+            p.outSince ? h("span", { class: "muted" }, " · out since getting hurt " + day(p.outSince)) : null))));
+    };
+
+    // ---- by manager: season totals by reason, then a week strip; click a row for the player list
+    const toggle = m => { injOpen = injOpen === m ? null : m; renderInjuries(); };
+    const mgrRows = order.flatMap(m => {
+      const t = T[m], open = injOpen === m;
+      const row = h("tr", { class: "click" + (open ? " open" : ""), tabindex: "0", onclick: () => toggle(m), onkeydown: e => { if (e.key === "Enter") toggle(m); } },
+        h("td", null, mgrTag(m), recOf(m)),
+        INJ_R.map(([k]) => h("td", { class: "r num" + (t.lost[k] ? "" : " muted") }, t.lost[k] || "–")),
+        h("td", { class: "r num b" }, t.n), h("td", { class: "r num" }, t.possible), h("td", { class: "r num b" }, pctTxt(t.n, t.possible)),
+        // the week strip: games lost, with the week's result badge under it (score in the hover text)
+        W.map(w => { const c = M[m][w.week], n = sumLost(c.lost), g = game(m, w.week);
+          return h("td", { class: "r num inj-wk", style: heat(n, c.possible), title: "Week " + w.week + ": " + n + " of " + c.possible + " games lost (" + pctTxt(n, c.possible) + ")" + (g ? " · " + g.r + " " + fmt(g.mine) + "–" + fmt(g.theirs) : " · in progress") },
+            h("span", { class: "inj-wkn" }, n || "·"), g ? h("span", { class: "inj-wlt " + g.r }, g.r) : h("span", { class: "inj-wlt" }, "…")); }));
+      if (!open) return [row];
+      const wks = W.filter(w => M[m][w.week].players.length);
+      return [row, h("tr", { class: "inj-open" }, h("td", { colspan: String(9 + W.length) },
+        wks.length ? h("div", { class: "inj-weeks" }, wks.map(w => detail(m, w))) : h("div", { class: "muted small" }, m + " hasn't lost a game from his Active lineup this season.")))];
+    });
+    const mgrTable = h("div", { class: "inj-scroll" }, h("table", { class: "inj-tbl" },
+      h("thead", null, h("tr", null, sortTh("Manager", "mgr"), INJ_R.map(([k, c, lab]) => sortTh(h("span", { class: "inj-chip " + c }, c === "unk" ? "No reason" : lab), k, "r")),
+        sortTh("Lost", "lost", "r"), sortTh("Games", "games", "r"), sortTh("% lost", "pct", "r"), W.map(w => sortTh("W" + w.week + (w.partial ? "*" : ""), "w" + w.week, "r")))),
+      h("tbody", null, mgrRows)));
+
+    // ---- by week: managers down, weeks across; each cell games lost and % of that week's games; click for the players
+    const wkGrid = h("div", { class: "inj-scroll" }, h("table", { class: "inj-grid" },
+      h("thead", null, h("tr", null, sortThWk(injSortWk ? "Manager" : h("span", null, "Manager", h("small", null, "sorted like By manager")), "mgr"),
+        W.map(w => sortThWk("Wk " + w.week + (w.partial ? "*" : ""), "w" + w.week, "r", h("small", null, day(w.start)))))),
+      h("tbody", null, orderWk.map(m => h("tr", null, h("td", null, mgrTag(m), recOf(m)),
+        W.map(w => { const c = M[m][w.week], n = sumLost(c.lost), on = !!injSel && injSel.m === m && injSel.w === w.week;
+          return h("td", { class: "r num inj-cell" + (n ? " click" : "") + (on ? " on" : ""), style: heat(n, c.possible),
+            onclick: n ? () => { injSel = on ? null : { m, w: w.week }; renderInjuries(); } : null },
+            n ? [h("b", null, String(n)), h("small", null, pctTxt(n, c.possible)), cellRes(m, w.week)] : [h("b", { class: "muted" }, "–"), h("small", null, " "), cellRes(m, w.week)]); })))),
+      h("tfoot", null, h("tr", null, h("th", null, "League"), W.map(w => { let n = 0, p = 0; for (const m of mgrs) { n += sumLost(M[m][w.week].lost); p += M[m][w.week].possible; }
+        return h("td", { class: "r num" }, h("b", null, String(n)), h("small", null, pctTxt(n, p))); })))));
+    const selWeek = injSel ? W.find(w => w.week === injSel.w) : null;
+
+    $("content").replaceChildren(h("div", { class: "inj" },
+      tiles,
+      sec("By manager", panel(h("div", { class: "muted small", style: "margin-bottom:8px" }, "Season totals: games missed by players in an Active lineup spot, by reason. % lost = games missed out of the games their NHL teams played while they were Active. Click a manager for the players."), mgrTable)),
+      sec("By week", panel(h("div", { class: "muted small", style: "margin-bottom:8px" }, "Games lost each week and the share of that week's Active games. Darker = a bigger share. Click a number for the players."),
+        wkGrid, selWeek ? detail(injSel.m, selWeek, true) : null)),
+      h("footer", null, "Mockup. Lineups from Fantrax (Active spots each week); games from NHL.com schedules and game logs; reasons from each player's Fantrax news (RotoWire). A game a player got hurt in counts as played. Goalies count only when out injured, ill or suspended, not for backup nights. * week in progress.")));
+  }
   function showInsights(push, arg) {
     setTab("insights");
     if (arg) iSeason = arg;
@@ -1417,7 +1602,10 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     $("wk").textContent = "Insights";
     $("season-eyebrow").textContent = sid + " season · " + (season.source === "sheet" ? "Yahoo" : "Fantrax");
     const sel = h("select", { id: "insights-season", onchange: e => { iSeason = e.target.value; setHash("insights-" + iSeason); renderInsights(); } },
-      ...ids.slice().reverse().map(id => h("option", { value: id, selected: id === sid ? "selected" : null }, id + (id === ids[ids.length - 1] && live ? " (in progress)" : ""))));
+      // every season is listed; ones with no points to compare (2014-15, categories) are shown greyed out and can't be picked
+      ...DATA.seasons.map(x => x.id).filter(id => id !== "all").sort().reverse().map(id => ids.includes(id)
+        ? h("option", { value: id, selected: id === sid ? "selected" : null }, id + (id === ids[ids.length - 1] && live ? " (in progress)" : ""))
+        : h("option", { value: id, disabled: true }, id + ((DATA.seasons.find(x => x.id === id) || {}).scoring === "categories" ? " (categories)" : " (no data)"))));
     headerFilter("Season", sel, true);
     const mgrTag = m => h("span", { class: "dmgr" }, avatar(m, LG[m], 22, "sm"), h("span", { class: "mgr" }, m));
 
@@ -1435,18 +1623,26 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       for (const g of gs.filter(g => g[1] === wk)) { const a = row(g[2]), b = row(g[4]); if (g[3] > g[5]) { a.w++; b.l++; } else if (g[3] < g[5]) { a.l++; b.w++; } else { a.t++; b.t++; } }
     }
     const rows = Object.values(T).map(r => Object.assign(r, { pct: (r.aw + r.at / 2) / Math.max(1, r.aw + r.al + r.at) })).map(r => Object.assign(r, { exp: r.pct * r.games, luck: r.w + r.t / 2 - r.pct * r.games }));
-    const sorters = { m: r => r.m, rec: r => r.w + r.t / 2, pct: r => r.pct, exp: r => r.exp, luck: r => r.luck, pf: r => r.pf };
+    // finish: regular-season place (last regular week's standings) and the final place after the playoffs (history.finals)
+    const lastReg = (season.weeks || []).filter(w => w.week !== 100 && w.standings).sort((a, b) => b.week - a.week)[0];
+    const regPlace = m => { const r = lastReg && lastReg.standings.find(x => x.mgr === m); return r ? r.rank : null; };
+    const finPlace = m => ((H.finals || {})[sid] || {})[m] || null;
+    const sorters = { m: r => r.m, rec: r => r.w + r.t / 2, pct: r => r.pct, exp: r => r.exp, luck: r => r.luck, pf: r => r.pf,
+      // places sort best first on the first click (they're stored negative: 1st is the highest); no place yet sorts last
+      reg: r => -(regPlace(r.m) || 99) * 100 - (finPlace(r.m) || 99), fin: r => -(finPlace(r.m) || 99) * 100 - (regPlace(r.m) || 99) };
     rows.sort((a, b) => { const x = sorters[iSort.key](a), y = sorters[iSort.key](b); return (x < y ? -1 : x > y ? 1 : 0) * iSort.dir; });
     const icol = (k, l, title) => h("th", { "aria-sort": iSort.key === k ? (iSort.dir > 0 ? "ascending" : "descending") : null, title },
       h("button", { type: "button", class: "sort", onclick: () => { iSort = { key: k, dir: iSort.key === k ? -iSort.dir : (k === "m" ? 1 : -1) }; renderInsights(); } }, l));
     const rec = r => r.w + "-" + r.l + (r.t ? "-" + r.t : "");
     const allPlay = h("div", { class: "tablewrap" }, h("table", { class: "iall" },
-      h("thead", null, h("tr", null, icol("m", "Manager"), icol("rec", "Record"), icol("pct", "All-play", "Every team against all 11 others, every week"), icol("exp", "Expected Wins", "Wins an average schedule would have given"), icol("luck", "Luck", "Actual wins minus expected wins"), icol("pf", "Points For"))),
+      h("thead", null, h("tr", null, icol("m", "Manager"), icol("rec", "Record"), icol("pct", "All-play", "Every team against all 11 others, every week"), icol("exp", "Expected Wins", "Wins an average schedule would have given"), icol("luck", "Luck", "Actual wins minus expected wins"), icol("pf", "Points For"), icol("reg", live ? "Place now" : "Reg season", "Place in the regular-season standings"), icol("fin", "Final", "Final place after the playoffs"))),
       h("tbody", null, ...rows.map(r => h("tr", null, h("td", null, mgrTag(r.m)), h("td", { class: "num" }, rec(r)),
         h("td", { class: "num" }, r.aw + "-" + r.al + (r.at ? "-" + r.at : "") + " ", h("span", { class: "muted" }, "(" + r.pct.toFixed(3).replace(/^0/, "") + ")")),
         h("td", { class: "num" }, r.exp.toFixed(1)),
         h("td", { class: "num " + (r.luck > 0.25 ? "gain" : r.luck < -0.25 ? "drop" : "muted") }, (r.luck > 0 ? "+" : "") + r.luck.toFixed(1)),
-        h("td", { class: "num" }, fmt(r.pf)))))));
+        h("td", { class: "num" }, fmt(r.pf)),
+        h("td", { class: "num ifin" }, regPlace(r.m) ? ord(regPlace(r.m)) : "–"),
+        h("td", { class: "num ifin" }, placeText(finPlace(r.m)) || "–"))))));
     const byLuck = rows.slice().sort((a, b) => b.luck - a.luck);
     const luckTiles = rows.length ? h("div", { class: "tiles" },
       h("div", { class: "tile" }, h("span", { class: "pos" }, "Luckiest"), h("span", { class: "tile-v" }, byLuck[0].m), h("span", { class: "muted small" }, rec(byLuck[0]) + " with a " + byLuck[0].pct.toFixed(3).replace(/^0/, "") + " all-play · +" + byLuck[0].luck.toFixed(1) + " wins")),
@@ -1657,7 +1853,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     const standings = sd => t.final && (sd.record || sd.regEnd || sd.finish) ? h("div", { class: "tt-stand" },
       [[sd.record, "As of trade"], [sd.regEnd, "End of reg season"]].map(([r, lab]) => h("div", null,
         h("b", { class: "num" }, r ? ord(r.rank) + " · " + r.w + "-" + r.l + (r.t ? "-" + r.t : "") : "–"), h("small", null, lab))),
-      h("div", { class: sd.champion ? "gold" : null }, h("b", { class: "num" }, sd.finish || sd.champion ? ([, "🥇 ", "🥈 ", "🥉 "][sd.champion ? 1 : sd.finish] || "") + ord(sd.champion ? 1 : sd.finish) : "–"), h("small", null, "Final standing"))) : null;
+      h("div", { class: sd.champion ? "gold" : null }, h("b", { class: "num" }, placeText(sd.champion ? 1 : sd.finish) || "–"), h("small", null, "Final standing"))) : null;
     if (t.tracker) {
       const tot = t.sides.map(sd => sd.total || 0), sum = tot.reduce((a, b) => a + b, 0) || 1;
       const head = t.tracker.final ? "Final result · " + t.label + " regular season" + (t.sides.some(sd => sd.gets.some(p => p.regStats)) ? " (playoffs shown separately)" : "") : "Season to date · through " + day(t.tracker.through);
@@ -1829,7 +2025,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     const basics = h("div", { class: "tablewrap" }, h("table", { class: "lbasics" },
       h("thead", null, h("tr", null, ["Season", "Platform", "Teams", "Format", "Draft rounds", "Reg. season weeks", "Playoff teams", "Champion", "Runner-up", "3rd place"].map(x => h("th", null, x)))),
       h("tbody", null, ...S.slice().reverse().map(s => h("tr", { class: s.format === "categories" ? "catrow" : null },
-        h("td", null, h("button", { type: "button", class: "golink", title: "Open the " + s.id + " season", onclick: () => { location.hash = s.id + "-w" + (finals[s.id] ? 100 : 1); window.scrollTo(0, 0); } }, h("span", { class: "mgr" }, s.id))),
+        h("td", null, h("button", { type: "button", class: "golink", title: "Open the " + s.id + " season", onclick: () => { location.hash = s.id + "-w" + (finals[s.id] ? 100 : Math.max(1, ...((DATA.seasons.find(x => x.id === s.id) || {}).weeks || []).map(w => w.week).filter(n => n !== 100))); window.scrollTo(0, 0); } }, h("span", { class: "mgr" }, s.id))),
         h("td", null, s.platform), h("td", { class: "num" }, s.teams), h("td", null, s.format === "categories" ? "Head-to-head categories" : "Head-to-head points"),
         h("td", { class: "num" }, s.draftRounds || "–"), h("td", { class: "num" }, s.live ? s.regularWeeks + " so far" : s.regularWeeks || "–"),
         h("td", { class: "num" }, s.playoffTeams || "–"),
@@ -2092,7 +2288,6 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
 
     // 4b. Season view: one season's standings and single-week records, picked from a menu
     const regPlace = H.regular || {};
-    const medal = p => p === 1 ? "🥇 " : p === 2 ? "🥈 " : p === 3 ? "🥉 " : "";
     const seasonSel = h("select", { id: "season-view" }, seasons.filter(y => G.some(g => g[0] === y) || isCat(y)).reverse().map(y => h("option", { value: y }, y + (live(y) ? " (in progress)" : finals[y] ? "" : " (no playoffs)") + (isCat(y) ? " (categories)" : ""))));
     seasonSel.value = hSeason && seasons.includes(hSeason) ? hSeason : (done[done.length - 1] || seasons[seasons.length - 1]);
     const seasonBody = h("div", { style: "display:grid;gap:16px" });
@@ -2124,7 +2319,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
           h("td", { class: "r num" }, dash(r.avg, fmt)),
           h("td", { class: "r num" }, dash(r.hs, v => v)),
           h("td", { class: "r num" }, r.reg ? ord(r.reg) : "–"),
-          h("td", { class: "r num post" }, r.post ? medal(r.post) + ord(r.post) : live(y) ? "TBD" : "–")))));
+          h("td", { class: "r num post" }, placeText(r.post) || (live(y) ? "TBD" : "–"))))));
       const sideY = normal.filter(x => x.s === y), winY = wins.filter(x => x.s === y), stY = streaks.filter(x => x.s === y);
       const cards = [
         card("Highest score", pickN(sideY, (a, b) => b.p - a.p).map(x => ({ v: fmt(x.p), m: x.m, sub: "vs " + x.opp + " · wk " + x.wk }))),
@@ -2270,7 +2465,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
           h("td", { class: "r num" }, c ? "–" : fmt(r.gp ? r.pf / r.gp : 0)),
           h("td", { class: "r num" }, c ? "–" : r.hs),
           h("td", { class: "r num" }, regP ? ord(regP) : "–"),
-          h("td", { class: "r num post" }, post ? medal(post) + ord(post) : live(y) ? "TBD" : "–"));
+          h("td", { class: "r num post" }, placeText(post) || (live(y) ? "TBD" : "–")));
       });
       const seasonTable = h("div", { class: "tablewrap" }, h("table", { class: "alltime seasonal" },
         h("thead", null, h("tr", null, ["Season", "Team", "W-L-T", "Win %", "PF", "PA", "Net", "Avg", "High scores", "Regular season", "Postseason"].map((t, i) => h("th", { class: i > 1 ? "r" : null }, t)))),
@@ -2499,13 +2694,15 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       sec("Playoff records", h("div", { class: "recs" }, precs), h("div", { class: "muted small" }, "Championship-bracket games in points seasons (2014-15 isn't included). Upsets only count games where both teams were still alive for the title.")),
       sec("Playoff rivalries", panel(h("ul", { class: "plain prival" }, rivalList), h("div", { class: "muted small", style: "margin-top:10px" }, "Managers who've met most often in the championship bracket, including placement games. Click a rivalry to see each meeting."))),
       foot);
+    // the pickers go in the sticky header (headerFilter returns nothing), so set them up first: passing the call
+    // into replaceChildren printed "undefined" at the top of the page
+    if (view === "seasons") headerFilter("Season", seasonSel, true);
+    if (view === "manager") headerFilter("Manager", mgrSel, false);
     if (view === "seasons") return $("content").replaceChildren(
-      headerFilter("Season", seasonSel, true),
       sec("Season history", panel(seasonBody),
         h("div", { class: "muted small" }, "Red line = playoff cut (shown when sorted by regular season). Regular season = place after the last regular-season week. Postseason = final place including playoffs. Single-week records leave out multi-week periods and short weeks.")),
       foot);
-    if (view === "manager") return $("content").replaceChildren(
-      headerFilter("Manager", mgrSel, false), mgrBody, foot);
+    if (view === "manager") return $("content").replaceChildren(mgrBody, foot);
     $("content").replaceChildren(
       sec("Champions", h("div", { class: "champs" }, champCards)),
       sec("All-time standings", panel(standWrap, h("div", { class: "muted small", style: "margin-top:10px" }, "Regular-season games only. The 2014-15 categories season counts for seasons, W-L-T, win %, titles and places, but not for PF, PA, Net, Avg or high scores."))),
@@ -2530,7 +2727,6 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     return el;
   }
   function journey(s, w) {
-    const ordn = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
     const upTo = w.week === 100 ? Infinity : w.week;
     // The axis always spans the whole season (every scheduled week, then Final); weeks not played yet stay empty
     const byWeek = Object.fromEntries(s.weeks.filter(x => x.week !== 100 && x.week <= upTo && x.standings && x.standings.length)
@@ -2570,7 +2766,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     const showTip = (e, m, c) => {
       const r = c.by[m], box = wrap.getBoundingClientRect();
       tip.replaceChildren(...[h("span", { class: "mgr" }, m), h("span", { class: "muted" }, " · " + c.title),
-        h("div", { class: "num" }, (c.final ? "Finished " : "") + ordn(r.rank) + (c.final ? "" : " · " + r.w + "-" + r.l + "-" + (r.t || 0))),
+        h("div", { class: "num" }, (c.final ? "Finished " : "") + ord(r.rank) + (c.final ? "" : " · " + r.w + "-" + r.l + "-" + (r.t || 0))),
         !c.final && hsWeeks.has(m + "|" + c.label) ? h("div", { class: "hs-tag" }, "★ High score of the week") : null].filter(Boolean));
       tip.hidden = false;
       const x = e.clientX - box.left, y = e.clientY - box.top;
@@ -2706,7 +2902,6 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       const weeks = [...new Set(games.map(g => g.w))].sort((a, b) => a - b), pr = roundsOf("Playoffs");
       const typeOf = m => games.some(g => g.type === "Playoffs" && (g.a === m || g.b === m)) ? "Playoffs" : "Consolation";
       const mgrs = [...new Set(games.flatMap(g => [g.a, g.b]))].sort((a, b) => (place[a] || 99) - (place[b] || 99));
-      const medal = n => n === 1 ? "🥇" : n === 2 ? "🥈" : n === 3 ? "🥉" : "";
       const cell = (m, wk) => {
         const g = games.find(g => g.w === wk && (g.a === m || g.b === m));
         if (!g) {
@@ -2721,7 +2916,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       mgrs.forEach((m, i) => {
         if (types.length > 1 && (i === 0 || typeOf(mgrs[i - 1]) !== typeOf(m))) body.push(h("tr", { class: "grp" }, h("td", { colspan: String(weeks.length + 2) }, typeOf(m) === "Playoffs" ? "Championship" : "Consolation")));
         body.push(h("tr", null,
-          h("td", { class: "num" }, (medal(place[m]) ? medal(place[m]) + " " : "") + (place[m] ? ord(place[m]) : "")),
+          h("td", { class: "num" }, placeText(place[m]) || ""),
           h("td", null, h("span", { class: "br-who" }, avatar(m, s.logos && s.logos[m], 18, "xs"), h("span", { class: "mgr" }, m), h("span", { class: "seedn" }, "(" + (seed[m] || "–") + ")"))),
           weeks.map(wk => cell(m, wk))));
       });
@@ -2753,13 +2948,12 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     const regRank = last ? Object.fromEntries(last.standings.map(r => [r.mgr, r.rank])) : {};
     const top = w.standings.slice().sort((a, b) => a.rank - b.rank).slice(0, 3);
     const tally = Object.fromEntries((w.highScoreTally || []).flatMap(t => t.entries.map(e => [e.mgr, t.count])));
-    const label = ["Champion", "Runner-up", "Third place"], medalOf = ["🥇", "🥈", "🥉"];
-    const ordn = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+    const label = ["Champion", "Runner-up", "Third place"];
     const step = (r, i) => {
       if (!r) return null;
       const logo = s.logos && s.logos[r.mgr];
       return h("div", { class: "step p" + (i + 1) },
-        h("span", { class: "medal", "aria-hidden": "true" }, medalOf[i]),
+        h("span", { class: "medal", "aria-hidden": "true" }, medalIcon(i + 1)),
         logo ? h("img", { class: "logo pod", src: logo, alt: "", width: i ? "64" : "88", height: i ? "64" : "88", onerror: e => e.target.remove() }) : null,
         h("span", { class: "pos" }, label[i]),
         h("span", { class: "pod-name" }, r.mgr),
@@ -2767,7 +2961,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         h("dl", { class: "pod-dl" },
           h("dt", null, "Record"), h("dd", { class: "num" }, r.w + "-" + r.l + "-" + (r.t || 0)),
           h("dt", null, cat ? "Categories won" : "Points for"), h("dd", { class: "num" }, fmt(r.pf)),
-          regRank[r.mgr] ? [h("dt", null, "Regular season"), h("dd", { class: "num" }, ordn(regRank[r.mgr]))] : null,
+          regRank[r.mgr] ? [h("dt", null, "Regular season"), h("dd", { class: "num" }, ord(regRank[r.mgr]))] : null,
           cat ? null : [h("dt", null, "High scores"), h("dd", { class: "num" }, tally[r.mgr] || 0)]),
         h("div", { class: "block", "aria-hidden": "true" }, i + 1));
     };
@@ -2907,8 +3101,10 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     $("tab-trades").addEventListener("click", () => showTrades(true));
     $("tab-league").addEventListener("click", () => showLeague(true));
     $("tab-insights").addEventListener("click", () => showInsights(true));
+    $("tab-injuries").addEventListener("click", () => showInjuries(true));
     const route = () => {
       if (/^#league$/.test(location.hash || "")) return showLeague(false);
+      if (/^#injuries$/.test(location.hash || "")) return showInjuries(false);
       const iv = (location.hash || "").match(/^#insights(?:-(.+))?$/);
       if (iv) return showInsights(false, iv[1] && decodeURIComponent(iv[1]));
       const tv = (location.hash || "").match(/^#trades(?:-([^~]+))?(?:~(.+))?$/);
