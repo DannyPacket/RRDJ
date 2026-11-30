@@ -1157,6 +1157,9 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
   const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
   // medals for the final top three, shared by every page: medalIcon(2) = "🥈"; placeText(2) = "🥈 2nd", placeText(5) = "5th"
   const MEDALS = { 1: "🥇", 2: "🥈", 3: "🥉" };
+  // Podiums from before the league's records start (2013-14): only the top three are known, so they show on the manager
+  // profile header only and don't count anywhere else (podium tiles, finishes, standings). From the user, 2026-11-29.
+  const LEGACY_PODIUMS = { "2010-11": { Ronnie: 1, Will: 2, Vin: 3 }, "2012-13": { Danny: 1 } };
   const medalIcon = p => MEDALS[p] || "";
   const placeText = p => p ? (MEDALS[p] ? MEDALS[p] + " " : "") + ord(p) : null;
   let fSort = { key: "m", dir: 1 }, hSort = { key: "pct", dir: -1 }, hPair = null, hSeason = null, sSort = { key: "reg", dir: 1 }, hMgr = null, hLog = null, pSort = { key: "titles", dir: -1 };
@@ -2445,7 +2448,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         h("div", null, h("div", { class: "champ-name" }, m),
           h("div", { class: "muted" }, latest.teams && latest.teams[m] ? latest.teams[m] : "Inactive"),
           [[1, "🏆 Champion: "], [2, "🥈 Runner-up: "], [3, "🥉 Third place: "]].map(([pl, label], i) => {
-            const ys = done.filter(y => finals[y][m] === pl);
+            const ys = Object.keys(LEGACY_PODIUMS).filter(y => LEGACY_PODIUMS[y][m] === pl).concat(done.filter(y => finals[y][m] === pl));
             return ys.length ? h("div", { class: "small", style: i ? null : "margin-top:4px" }, label + ys.join(", ") + (ys.length > 1 ? " (" + ys.length + ")" : ""))
               : pl === 1 ? h("div", { class: "small", style: "margin-top:4px" }, "Still chasing a first title") : null;
           })));
@@ -3096,7 +3099,13 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     });
     // shrink the sticky header once the page is scrolled (the gap between the two limits stops it flickering)
     const hdr = document.querySelector("header");
-    const onScroll = () => { const y = window.scrollY; if (y > 140) hdr.classList.add("stuck"); else if (y < 30) hdr.classList.remove("stuck"); };
+    // When it shrinks, the space it gave up is kept as a margin under it, so the page below doesn't jump up: the jump moved the
+    // scroll position, which near the bottom of a page (or on short pages) flipped the header back and forth and made it glitch.
+    const onScroll = () => {
+      const y = window.scrollY, stuck = hdr.classList.contains("stuck");
+      if (y > 140 && !stuck) { const full = hdr.offsetHeight; hdr.classList.add("stuck"); hdr.style.marginBottom = Math.max(0, full - hdr.offsetHeight) + "px"; }
+      else if (y < 30 && stuck) { hdr.classList.remove("stuck"); hdr.style.marginBottom = ""; }
+    };
     window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
     DATA = data;
     $("league").textContent = data.league || "Fantasy hockey";
