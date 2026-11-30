@@ -861,7 +861,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     const w = weeks.find(x => x.week === weekNo) || weeks[weeks.length - 1];
     cur = { s, w };
     setTab("week");
-    $("season").value = s.id;
+    $("season").value = s.id; if ($("season").refreshArrows) $("season").refreshArrows();
     $("weeks").replaceChildren(...weeks.map(x => h("button", { type: "button", "aria-pressed": x === w ? "true" : "false", onclick: () => pick(s.id, x.week, true) }, x.week === 100 ? "Final" : x.week)));
     const i = weeks.indexOf(w), si = DATA.seasons.indexOf(s);
     $("wk-prev").disabled = i === 0 && si === 0;
@@ -1169,15 +1169,22 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
   }
   // History and draft pages put their season/manager picker in the sticky header, under the tabs, with ‹ › arrows.
   // newestFirst: the select lists the newest first, so ‹ (older) moves down the list.
-  function headerFilter(label, sel, newestFirst) {
-    // the next option in that direction that can be picked (greyed-out ones are skipped)
+  // ‹ select › for every dropdown on the site. newestFirst: the list runs newest first, so ‹ (older) moves down it.
+  // Greyed-out options are skipped. sel.refreshArrows() re-checks the ends after the value is set in code.
+  function withArrows(label, sel, newestFirst) {
     const nextIdx = d => { const s2 = newestFirst ? -d : d; for (let i = sel.selectedIndex + s2; i >= 0 && i < sel.options.length; i += s2) if (!sel.options[i].disabled) return i; return -1; };
     const step = d => { const i = nextIdx(d); if (i < 0) return; sel.selectedIndex = i; sel.dispatchEvent(new Event("change")); };
     const arrows = () => { prev.disabled = nextIdx(-1) < 0; next.disabled = nextIdx(1) < 0; };
     const prev = h("button", { type: "button", class: "wk-arrow", "aria-label": "Previous " + label.toLowerCase(), title: "Previous " + label.toLowerCase(), onclick: () => step(-1) }, "‹");
     const next = h("button", { type: "button", class: "wk-arrow", "aria-label": "Next " + label.toLowerCase(), title: "Next " + label.toLowerCase(), onclick: () => step(1) }, "›");
-    sel.addEventListener("change", arrows); arrows();
-    $("hpicker").replaceChildren(h("div", { class: "pick-row" }, h("label", { for: sel.id }, label), h("div", { class: "wk-nav" }, prev, sel, next)));
+    sel.addEventListener("change", arrows); sel.refreshArrows = arrows;
+    const nav = h("div", { class: "wk-nav" }, prev, next);
+    if (sel.parentNode) sel.replaceWith(nav);
+    nav.insertBefore(sel, next); arrows();
+    return nav;
+  }
+  function headerFilter(label, sel, newestFirst) {
+    $("hpicker").replaceChildren(h("div", { class: "pick-row" }, h("label", { for: sel.id }, label), withArrows(label, sel, newestFirst)));
     $("hpicker").hidden = false;
   }
   // History views share one renderer; arg is the season or manager the hash names (#seasons-2025-26, #manager-Tom)
@@ -1795,7 +1802,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       onclick: () => { tSeason = "all"; tMgr = "all"; setHash(tradesHash()); renderTrades(); } }, "Reset");
     const row = $("hpicker").querySelector(".pick-row");
     row.classList.add("trade-filters");
-    row.append(h("label", { for: "trade-mgr" }, "Manager"), msel, reset);
+    row.append(h("label", { for: "trade-mgr" }, "Manager"), withArrows("Manager", msel, false), reset);
     const list = all.filter(t => (tSeason === "all" || t.season === tSeason) && hasMgr(t, tMgr));
     const leaders = {}; for (const t of all) for (const sd of t.sides) leaders[sd.mgr] = (leaders[sd.mgr] || 0) + 1;
     // the record boxes: league-wide, whatever the filters say. Most active ranks by trade count (tied managers share a place).
@@ -2558,7 +2565,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         sec("Season by season", panel(seasonTable, h("div", { class: "muted small", style: "margin-top:10px" }, "* season in progress." + (seasons.some(y => S[y] && S[y][m] && S[y][m].cat) ? " † categories season (shaded)." : "")))),
         sec("Rivals", panel(rivalTable, h("div", { class: "muted small", style: "margin-top:10px" }, "Every regular-season meeting, best record first. Click a row to see each season's games. W-L-T includes the 2014-15 categories season; the scoring averages don't. Next = the next meeting this season."))),
         sec("Personal records", h("div", { class: "recs" }, mrec), h("div", { class: "muted small" }, "Single-week records leave out multi-week periods and short weeks.")),
-        sec("Game log", panel(h("div", { class: "picker", style: "margin-bottom:12px" }, h("label", { for: "log-season" }, "Season"), logSel), logBody)));
+        sec("Game log", panel(h("div", { class: "picker", style: "margin-bottom:12px" }, h("label", { for: "log-season" }, "Season"), withArrows("Season", logSel, true)), logBody)));
     };
     mgrSel.addEventListener("change", drawMgr);
     drawMgr();
@@ -3092,6 +3099,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     $("season").replaceChildren(...data.seasons.slice().reverse().map(s => h("option", { value: s.id },
       s.label + (s.id === lastId ? " (in progress)" : s.weeks.some(w => w.week === 100) ? "" : " (no playoffs)") + (s.scoring === "categories" ? " (categories)" : ""))));
     $("season").addEventListener("change", e => pick(e.target.value, null, true));
+    withArrows("Season", $("season"), true);
     $("tab-week").addEventListener("click", () => pick(cur.s ? cur.s.id : null, cur.w ? cur.w.week : null, true));
     $("tab-history").addEventListener("click", () => showHistory(true, "history"));
     $("tab-seasons").addEventListener("click", () => showHistory(true, "seasons"));
