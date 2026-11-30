@@ -176,6 +176,10 @@ ul.plain.games-next { gap: 0; }
 .standings tbody tr.row, table.rivals tbody tr.row { cursor: pointer; }
 .standings tbody tr.row:hover td, .standings tbody tr.row.open td, table.rivals tbody tr.row:hover td, table.rivals tbody tr.row.open td { background: var(--chip); }
 .standings tbody tr.row:focus-visible, table.rivals tbody tr.row:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.standings tbody.rank-order tr.row.po-cut td, .standings tbody.rank-order tr.row.po-cut + tr.detail:not([hidden]) td { border-bottom: 2px dashed var(--red); }
+.standings tbody.rank-order tr.row.po-cut.open td { border-bottom: 0; }
+.race { margin-left: 3px; font-weight: 800; }
+.race.in { color: var(--win); } .race.out { color: var(--red); }
 .standings tr.row.open td, table.rivals tr.row.open td { border-bottom-color: transparent; }
 table.rivals .mh { max-width: 520px; }
 .standings tr.detail td, table.rivals tr.detail td { height: auto; padding: 4px 10px 14px; background: var(--chip); }
@@ -1096,8 +1100,29 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       const sortKeys = { rank: [r => r.rank, 1], mv: [r => r.prev ? r.prev - r.rank : 0, -1], mgr: [r => r.mgr.toLowerCase(), 1], wlt: [r => r.w + (r.t || 0) / 2 - r.l / 1000, -1],
         pf: [r => r.pf, -1], pa: [r => r.pa == null ? -Infinity : r.pa, -1], net: [r => r.pa == null ? -Infinity : r.pf - r.pa, -1], hs: [r => hsCount[r.mgr] || 0, -1], strk: [r => strkVal(r), -1] };
       let sortBy = "rank", sortDir = 1;
+      // Playoff race (the user's request, 2026-11-30): the playoff field size N (that season's championship bracket; the
+      // live season uses this year's 8-team format), the regular season's length (League details; the live Fantrax season
+      // uses its schedule), and per team: * = clinched (even losing out, fewer than N teams could finish level or above),
+      // ^ = eliminated (N teams are already ahead of its best possible finish). Ties count as still alive, since points-for
+      // breaks them. Not shown on the Final page.
+      const liveSeason = s.id === DATA.seasons[DATA.seasons.length - 1].id && !((DATA.history || {}).finals || {})[s.id];
+      const poField = new Set(((DATA.history || {}).playoffGames || []).filter(g => g[0] === s.id && g[2] === "Playoffs").flatMap(g => [g[3], g[5]])).size || (liveSeason ? 8 : 0);
+      const LIs = ((DATA.leagueInfo || {}).seasons || []).find(x => x.id === s.id) || {};
+      const regLen = liveSeason ? Math.max(0, ...(s.schedule || []).map(x => x[0])) : LIs.regularWeeks || 0;
+      const race = {};
+      if (poField && regLen && w.week !== 100) {
+        const left = Math.max(0, regLen - w.week), sc = r => r.w + (r.t || 0) / 2;
+        for (const r of w.standings) {
+          // last regular-season week: the standings are final (points-for has broken any ties), so the cut decides
+          if (!left) { race[r.mgr] = r.rank <= poField ? "*" : "^"; continue; }
+          const others = w.standings.filter(o => o !== r);
+          if (others.filter(o => sc(o) + left >= sc(r)).length < poField) race[r.mgr] = "*";
+          else if (others.filter(o => sc(o) > sc(r) + left).length >= poField) race[r.mgr] = "^";
+        }
+      }
       const sortStandings = (key, th) => {
         if (sortBy === key) sortDir = -sortDir; else { sortBy = key; sortDir = 1; }
+        th.closest("table").querySelector("tbody").classList.toggle("rank-order", key === "rank" && sortDir === 1);
         const [f, natural] = sortKeys[key], dir = natural * sortDir, tbody = th.closest("table").querySelector("tbody");
         const pairs = Object.fromEntries([...tbody.querySelectorAll("tr.row")].map(tr => [tr.dataset.mgr, [tr, tr.nextElementSibling]]));
         const order = w.standings.slice().sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || a.rank - b.rank; });
@@ -1110,7 +1135,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       right.push(sec("Standings", panel(h("div", { class: "tablewrap standings" }, h("table", null,
         h("colgroup", null, h("col", { style: "width:2.4em" }), h("col", { style: "width:2.4em" }), h("col"), h("col", { style: "width:4.4em" }), h("col", { style: "width:4em" }), h("col", { style: "width:4em" }), h("col", { style: "width:4em" }), cat ? null : h("col", { style: "width:2.6em" }), h("col", { style: "width:3em" })),
         h("thead", null, h("tr", null, sth("rank", "#"), sth("mv", h("span", { class: "sr" }, "Change")), sth("mgr", "Manager"), sth("wlt", "W-L-T", { class: "r" }), sth("pf", cat ? "CW" : "PF", { class: "r", title: cat ? "Categories won" : "Points for" }), sth("pa", cat ? "CL" : "PA", { class: "r", title: cat ? "Categories lost" : "Points against" }), sth("net", "Net", { class: "r" }), cat ? null : sth("hs", "HS", { class: "r", title: "Weekly high scores so far" }), sth("strk", "Strk", { class: "r" }))),
-        h("tbody", { class: "st-body" }, w.standings.flatMap(r => {
+        h("tbody", { class: "st-body rank-order" }, w.standings.flatMap(r => {
           const detail = h("tr", { class: "detail", hidden: "" }, h("td", { colspan: cat ? "8" : "9" }, mgrWeeks(r.mgr)));
           const toggle = e => {
             const row = e.currentTarget, open = row.classList.contains("open");
@@ -1120,20 +1145,21 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
           const mv = r.prev ? r.prev - r.rank : 0;
           const net = r.pa != null ? r.pf - r.pa : null;
           const logo = s.logos && s.logos[r.mgr];
-          return [h("tr", { class: "row", "data-mgr": r.mgr, tabindex: "0", role: "button", "aria-expanded": "false", title: "Show " + r.mgr + "'s weeks", onclick: toggle,
+          return [h("tr", { class: "row" + (poField && w.week !== 100 && r.rank === poField ? " po-cut" : ""), "data-mgr": r.mgr, tabindex: "0", role: "button", "aria-expanded": "false", title: "Show " + r.mgr + "'s weeks", onclick: toggle,
             onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(e); } } },
             h("td", { class: "num rk" }, r.rank),
             h("td", { class: "num mvcell" }, mv ? h("span", { class: "move " + (mv > 0 ? "up" : "down"), title: "Was " + r.prev }, (mv > 0 ? "▲" : "▼") + Math.abs(mv)) : h("span", { class: "move muted", "aria-hidden": "true" }, r.prev ? "–" : "")),
             h("td", { class: "whocell" }, h("div", { class: "who" },
               avatar(r.mgr, logo, 28),
-              h("div", { class: "whotext" }, h("span", { class: "mgr" }, r.mgr), team(r.mgr) ? h("span", { class: "team", title: team(r.mgr) }, team(r.mgr)) : null))),
+              h("div", { class: "whotext" }, h("span", { class: "mgr" }, r.mgr, race[r.mgr] ? h("span", { class: "race " + (race[r.mgr] === "*" ? "in" : "out"), title: race[r.mgr] === "*" ? "Clinched a playoff spot" : "Eliminated from the playoffs" }, race[r.mgr]) : null), team(r.mgr) ? h("span", { class: "team", title: team(r.mgr) }, team(r.mgr)) : null))),
             h("td", { class: "r num" }, r.w + "-" + r.l + "-" + (r.t || 0)),
             h("td", { class: "r num" }, fmt(r.pf)),
             h("td", { class: "r num" }, r.pa != null ? fmt(r.pa) : "–"),
             h("td", { class: "r num " + (net == null ? "" : net >= 0 ? "up" : "down") }, net == null ? "–" : (net > 0 ? "+" : "") + fmt(net)),
             cat ? null : h("td", { class: "r num" }, hsCount[r.mgr] || "–"),
             h("td", { class: "r num st-" + (r.streak || " ")[0] }, r.streak || "")), detail];
-        }))), h("div", { class: "muted small no-export", style: "margin-top:10px" }, "Click a manager to see their weeks.")))));
+        }))), poField && w.week !== 100 ? h("div", { class: "muted small", style: "margin-top:10px" }, "Red dashed line = playoff cut (top " + poField + "). * clinched a playoff spot · ^ eliminated" + (regLen ? " (" + Math.max(0, regLen - w.week) + " regular-season week" + (regLen - w.week === 1 ? "" : "s") + " left)" : "") + ".") : null,
+        h("div", { class: "muted small no-export", style: "margin-top:10px" }, "Click a manager to see their weeks.")))));
     }
 
     // Full-width stars
