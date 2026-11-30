@@ -800,7 +800,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     <h1 id="league">Rene Rancourt's Day Job</h1>
     <div class="weekline"><span class="wk" id="wk">Weekly report</span><span class="dates" id="dates"></span></div>
     <div class="rink" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    <nav class="tabs" aria-label="View"><button type="button" id="tab-week" aria-pressed="true">Weekly report</button><button type="button" id="tab-history" aria-pressed="false">League history</button><button type="button" id="tab-seasons" aria-pressed="false">Season history</button><button type="button" id="tab-manager" aria-pressed="false">Manager history</button><button type="button" id="tab-playoffs" aria-pressed="false">Playoff history</button><button type="button" id="tab-playoffswip" aria-pressed="false">Playoff History WIP</button><button type="button" id="tab-drafts" aria-pressed="false">Draft history</button><button type="button" id="tab-trades" aria-pressed="false">Trade history</button><button type="button" id="tab-injuries" aria-pressed="false">Injuries</button><button type="button" id="tab-insights" aria-pressed="false">Insights</button><button type="button" id="tab-league" aria-pressed="false">League details</button></nav>
+    <nav class="tabs" aria-label="View"><button type="button" id="tab-week" aria-pressed="true">Weekly report</button><button type="button" id="tab-history" aria-pressed="false">League history</button><button type="button" id="tab-seasons" aria-pressed="false">Season history</button><button type="button" id="tab-manager" aria-pressed="false">Manager history</button><button type="button" id="tab-playoffs" aria-pressed="false">Playoff history</button><button type="button" id="tab-drafts" aria-pressed="false">Draft history</button><button type="button" id="tab-trades" aria-pressed="false">Trade history</button><button type="button" id="tab-injuries" aria-pressed="false">Injuries</button><button type="button" id="tab-insights" aria-pressed="false">Insights</button><button type="button" id="tab-league" aria-pressed="false">League details</button></nav>
     <div class="picker" id="hpicker" hidden></div>
     <div class="picker" id="picker">
       <div class="pick-row"><label for="season">Season</label>
@@ -1238,7 +1238,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
   const placeText = p => p ? (MEDALS[p] ? MEDALS[p] + " " : "") + ord(p) : null;
   let fSort = { key: "m", dir: 1 }, hSort = { key: "pct", dir: -1 }, hPair = null, hSeason = null, sSort = { key: "reg", dir: 1 }, hMgr = null, hLog = null, pSort = { key: "titles", dir: -1 };
 
-  const TABS = ["week", "history", "seasons", "manager", "playoffs", "playoffswip", "drafts", "trades", "injuries", "insights", "league"];
+  const TABS = ["week", "history", "seasons", "manager", "playoffs", "drafts", "trades", "injuries", "insights", "league"];
   function setTab(view) {
     TABS.forEach(t => $("tab-" + t).setAttribute("aria-pressed", t === view ? "true" : "false"));
     $("picker").hidden = view !== "week";
@@ -1269,13 +1269,13 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
   // Playoff History WIP: the season it shows ("all" = every season, the original wide view)
   let pwSeason = "all";
   function showHistory(push, view, arg) {
-    view = view || "history";
+    view = view === "playoffswip" ? "playoffs" : view || "history";
     if (view === "seasons" && arg) hSeason = arg;
     if (view === "manager" && arg) hMgr = arg;
-    if (view === "playoffswip") pwSeason = arg || pwSeason || "all";
+    if (view === "playoffs") pwSeason = arg || pwSeason || "all";
     setTab(view);
     if (push) setHash(view === "seasons" && hSeason ? "seasons-" + hSeason : view === "manager" && hMgr ? "manager-" + hMgr
-      : view === "playoffswip" && pwSeason !== "all" ? "playoffswip-" + pwSeason : view);
+      : view === "playoffs" && pwSeason !== "all" ? "playoffs-" + pwSeason : view);
     renderHistory(view);
   }
 
@@ -2181,8 +2181,8 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     const live = y => y === DATA.seasons[DATA.seasons.length - 1].id && !finals[y];
     const done = seasons.filter(y => finals[y]);
     $("season-eyebrow").textContent = "All seasons · " + (seasons[0] || "") + " to " + (seasons[seasons.length - 1] || "");
-    $("wk").textContent = { history: "League history", seasons: "Season history", manager: "Manager history", playoffs: "Playoff history", playoffswip: "Playoff history (WIP)" }[view];
-    $("dates").textContent = view === "playoffs" || view === "playoffswip" ? (H.playoffGames || []).length + " playoff and consolation games · " + Object.keys(finals).length + " postseasons" : G.length + " games · " + seasons.length + " seasons";
+    $("wk").textContent = { history: "League history", seasons: "Season history", manager: "Manager history", playoffs: "Playoff history" }[view];
+    $("dates").textContent = view === "playoffs" ? (H.playoffGames || []).length + " playoff and consolation games · " + Object.keys(finals).length + " postseasons" : G.length + " games · " + seasons.length + " seasons";
 
     const sides = G.flatMap(g => [
       { s: g[0], wk: g[1], m: g[2], p: g[3], opp: g[4], q: g[5], odd: isOdd(g) },
@@ -2697,7 +2697,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     mgrs.forEach(m => legacyPlaces(m).forEach(([, pl]) => { const a = P[m]; if (!a) return; if (pl <= 2) a.fin++; if (pl === 1) a.titles++; if (pl === 2) a.p2++; if (pl === 3) a.p3++; }));
     mgrs.forEach(m => { const a = P[m], n = a.w + a.l + a.t, cn = a.cw + a.cl + a.ct; a.pct = n ? (a.w + a.t / 2) / n : null; a.n = n; a.cpct = cn ? (a.cw + a.ct / 2) / cn : null; a.cn = cn;
       a.net = a.pg ? a.pf - a.pa : null; a.cnet = a.cpg ? a.cpf - a.cpa : null; });
-    const wip = view === "playoffswip", netCell = (v, n) => n ? h("span", { class: v > 0 ? "gain" : v < 0 ? "drop" : null }, (v > 0 ? "+" : "") + fmt(v)) : "–";
+    const wip = view === "playoffs", netCell = (v, n) => n ? h("span", { class: v > 0 ? "gain" : v < 0 ? "drop" : null }, (v > 0 ? "+" : "") + fmt(v)) : "–";
     const noConsol = pSeasons.filter(y => !pinfo[y].consol.length);
     const pcols = [["m", "Manager"], ["trips", "Trips"], ["w", "Record"], ["pct", "Win %"], ["pf", "PF"], ["pa", "PA"], ...(wip ? [["net", "Net"]] : []), ["fin", "Finals"], ["titles", "Titles"], ["p2", "2nd"], ["p3", "3rd"],
       ["consol", "Trips"], ["cw", "Record"], ["cpct", "Win %"], ["cpf", "PF"], ["cpa", "PA"], ...(wip ? [["cnet", "Net"]] : []), ["ctitles", "Titles"]];
@@ -2788,19 +2788,13 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     });
 
     const foot = h("footer", null, "History from the league sheet: " + seasons[0] + " onward. Seasons before Fantrax were on Yahoo.");
-    if (view === "playoffs") return $("content").replaceChildren(
-      sec("Playoff standings", panel(pWrap, h("div", { class: "muted small", style: "margin-top:10px" }, "Championship: trips = seasons in the championship bracket, out of seasons played that had playoffs; the record counts every championship-bracket game, including the 3rd, 5th and 7th place games; finals = trips to the title game. Consolation: the consolation bracket, and its title goes to the bracket winner. PF/PA = points for and against in those games (hover for the per-game average); 2014-15 games count in the records but not in PF/PA, since that season was scored in categories." + (noConsol.length ? " No consolation games are in the sheet for " + noConsol.join(", ") + "." : "") + " Click a column to sort."))),
-      sec("Championship games", panel(finalsTable, h("div", { class: "muted small", style: "margin-top:10px" }, "Regular-season seeds in brackets. Click a season to open its Final page. 2014-15 scores are categories won."))),
-      sec("Playoff records", h("div", { class: "recs" }, precs), h("div", { class: "muted small" }, "Championship-bracket games in points seasons (2014-15 isn't included). Upsets only count games where both teams were still alive for the title.")),
-      sec("Playoff rivalries", panel(h("ul", { class: "plain prival" }, rivalList), h("div", { class: "muted small", style: "margin-top:10px" }, "Managers who've met most often in the championship bracket, including placement games. Click a rivalry to see each meeting."))),
-      foot);
-    if (view === "playoffswip") {
+    if (view === "playoffs") {
       // Season picker: All seasons, then every season newest first. Seasons with no bracket to show are greyed out:
       // 2019-20 (cancelled) and the live season until its week 100 bracket exists (then it fills in on its own).
       const seasonObj = y => DATA.seasons.find(x => x.id === y) || {};
       const w100 = y => (seasonObj(y).weeks || []).find(w => w.week === 100);
       const hasBracket = y => !!(finals[y] || ((w100(y) || {}).bracket || {}).games);
-      const pwSel = h("select", { id: "pw-season", onchange: e => { pwSeason = e.target.value; setHash(pwSeason === "all" ? "playoffswip" : "playoffswip-" + pwSeason); renderHistory("playoffswip"); } },
+      const pwSel = h("select", { id: "pw-season", onchange: e => { pwSeason = e.target.value; setHash(pwSeason === "all" ? "playoffs" : "playoffs-" + pwSeason); renderHistory("playoffs"); } },
         h("option", { value: "all" }, "All seasons"),
         seasons.slice().reverse().map(y => h("option", { value: y, disabled: !hasBracket(y) || !pinfo[y] },
           y + (isCat(y) ? " (categories)" : "") + (live(y) && !hasBracket(y) ? " (in progress)" : y === "2019-20" ? " (no playoffs)" : ""))));
@@ -3286,7 +3280,6 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     $("tab-seasons").addEventListener("click", () => showHistory(true, "seasons"));
     $("tab-manager").addEventListener("click", () => showHistory(true, "manager"));
     $("tab-playoffs").addEventListener("click", () => showHistory(true, "playoffs"));
-    $("tab-playoffswip").addEventListener("click", () => showHistory(true, "playoffswip"));
     $("tab-drafts").addEventListener("click", () => showDrafts(true));
     $("tab-trades").addEventListener("click", () => showTrades(true));
     $("tab-league").addEventListener("click", () => showLeague(true));
