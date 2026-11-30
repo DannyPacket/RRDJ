@@ -2824,12 +2824,23 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         card("Biggest playoff blowout", pickN(sw, (a, b) => (b.p - b.q) - (a.p - a.q)).map(x => ({ v: "+" + fmt(x.p - x.q), m: x.m, sub: "over " + x.opp + " · " + pWhen(x) }))),
         sUps.length ? card("Biggest upset", pickN(sUps, (a, b) => (I.seed[b.m] - I.seed[b.opp]) - (I.seed[a.m] - I.seed[a.opp])).map(x => ({ v: "No. " + I.seed[x.m], m: x.m, sub: "over No. " + I.seed[x.opp] + " " + x.opp + " · " + pWhen(x) }))) : null,
         sFin.length ? card("Points in the final", pickN(sFin, (a, b) => b.p - a.p, 2).map(x => ({ v: fmt(x.p), m: x.m, sub: (res(x) === "W" ? "beat " : "lost to ") + x.opp }))) : null].filter(Boolean) : [];
+      // the same four for the consolation bracket (an upset = a team seeded 3+ spots lower won)
+      const cpG = pside.filter(x => x.s === y && x.type === "Consolation" && !x.cat && x.p != null), cwG = cpG.filter(x => res(x) === "W");
+      const cWhen = x => "wk " + x.wk;
+      const cUps = cwG.filter(x => (I.seed[x.m] || 0) - (I.seed[x.opp] || 0) >= 3);
+      const crecs = cpG.length ? [
+        card("Highest consolation score", pickN(cpG, (a, b) => b.p - a.p).map(x => ({ v: fmt(x.p), m: x.m, sub: "vs " + x.opp + " · " + cWhen(x) }))),
+        card("Closest consolation game", pickN(cwG, (a, b) => (a.p - a.q) - (b.p - b.q)).map(x => ({ v: "+" + fmt(x.p - x.q), m: x.m, sub: "over " + x.opp + " · " + cWhen(x) }))),
+        card("Biggest consolation blowout", pickN(cwG, (a, b) => (b.p - b.q) - (a.p - a.q)).map(x => ({ v: "+" + fmt(x.p - x.q), m: x.m, sub: "over " + x.opp + " · " + cWhen(x) }))),
+        cUps.length ? card("Biggest consolation upset", pickN(cUps, (a, b) => (I.seed[b.m] - I.seed[b.opp]) - (I.seed[a.m] - I.seed[a.opp])).map(x => ({ v: "No. " + I.seed[x.m], m: x.m, sub: "over No. " + I.seed[x.opp] + " " + x.opp + " · " + cWhen(x) }))) : null].filter(Boolean) : [];
       return $("content").replaceChildren(
         h("div", { class: "pw-season" },
           sec(y + " final standings", panel(seasonTable, h("div", { class: "muted small", style: "margin-top:10px" }, capNote))),
           brackets ? h("div", { class: "pw-brackets" }, brackets) : sec("Brackets", panel(h("div", { class: "muted small" }, "No bracket for this season yet.")))),
-        srecs.length ? sec("Playoff records", h("div", { class: "recs" }, srecs), h("div", { class: "muted small" }, "This season's championship-bracket games. Upsets only count games where both teams were still alive for the title."))
-          : sec("Playoff records", panel(h("div", { class: "muted small" }, cat ? "2014-15 was scored in categories, so there are no points records." : "No scored championship games."))),
+        srecs.length ? sec("Championship records", h("div", { class: "recs" }, srecs), h("div", { class: "muted small" }, "This season's championship-bracket games. Upsets only count games where both teams were still alive for the title."))
+          : sec("Championship records", panel(h("div", { class: "muted small" }, cat ? "2014-15 was scored in categories, so there are no points records." : "No scored championship games."))),
+        crecs.length ? sec("Consolation records", h("div", { class: "recs" }, crecs), h("div", { class: "muted small" }, "This season's consolation-bracket games. An upset is a win by a team seeded 3 or more spots lower."))
+          : cat ? null : sec("Consolation records", panel(h("div", { class: "muted small" }, "No scored consolation games."))),
         foot);
     }
     // the pickers go in the sticky header (headerFilter returns nothing), so set them up first: passing the call
@@ -3007,8 +3018,12 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       const area = h("div", { class: "br-area", style: "height:" + height + "px;width:" + (rounds.length * W + (rounds.length - 1) * GAP) + "px" });
       const svg = document.createElementNS(NS, "svg"); svg.setAttribute("aria-hidden", "true");
       const row = (m, sc, cls) => h("div", { class: "br-row " + cls }, h("span", { class: "seed" }, seed[m] || ""), avatar(m, s.logos && s.logos[m], 16, "xs"), h("span", { class: "nm" }, m), h("span", { class: "sc" }, sc == null ? "–" : fmt(sc)));
+      // the consolation bracket's top place game (9th, 7th in older seasons) gets the same red treatment as the final
+      const cBest = type === "Consolation" ? Math.min(...placed.map(p => p.best)) : null;
       placed.forEach(({ t, best }) => {
-        const isTitle = type === "Playoffs" && best === 1;
+        const isConTop = type === "Consolation" && best === cBest && !!t.g;
+        const isTitle = (type === "Playoffs" && best === 1) || isConTop;
+        const lead = isConTop ? winner(t.g) : champ;
         const draw = (n, parent) => {
           if (n.bye) area.append(h("div", { class: "br-bye", style: "left:" + x(n.r) + "px;top:" + (n.y + (GH - 22) / 2) + "px" },
             h("span", { class: "seed" }, seed[n.bye] || ""), avatar(n.bye, s.logos && s.logos[n.bye], 16, "xs"), h("span", { class: "nm" }, n.bye), h("span", { class: "tag" }, "Bye")));
@@ -3022,12 +3037,12 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
             const y1 = n.y + GH / 2, y2 = parent.y + GH / 2, x1 = x(n.r) + W, x2 = x(parent.r), xm = x1 + GAP / 2;
             const path = document.createElementNS(NS, "path");
             path.setAttribute("d", "M" + x1 + " " + y1 + "H" + xm + "V" + y2 + "H" + x2);
-            if (isTitle && n.g && winner(n.g) === champ) path.setAttribute("class", "hot");
+            if (isTitle && n.g && winner(n.g) === lead) path.setAttribute("class", "hot");
             svg.append(path);
           }
         };
         draw(t, null);
-        area.append(h("div", { class: "br-label" + (isTitle ? " champ-l" : ""), style: "left:" + x(t.r) + "px;top:" + (t.y - LAB) + "px" }, placeName(best) + (isTitle && champ ? " · 🏆 " + champ : "")));
+        area.append(h("div", { class: "br-label" + (isTitle ? " champ-l" : ""), style: "left:" + x(t.r) + "px;top:" + (t.y - LAB) + "px" }, placeName(best) + (isConTop ? " · " + lead : isTitle && champ ? " · 🏆 " + champ : "")));
       });
       area.prepend(svg);
       return h("div", { class: "br-col" },
