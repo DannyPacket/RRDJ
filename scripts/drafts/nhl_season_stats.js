@@ -6,13 +6,21 @@ const fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, 'nhl'); fs.mkdirSync(dir, { recursive: true });
 const [from, to] = process.argv.slice(2).map(Number);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// The API now returns at most 100 rows per request (limit=-1 no longer means "all"), so page through with start=.
 async function report(kind, rep, sid) {
-  const u = `https://api.nhle.com/stats/rest/en/${kind}/${rep}?isAggregate=false&isGame=false&limit=-1&start=0&cayenneExp=seasonId=${sid}%20and%20gameTypeId=2`;
-  for (let i = 0; i < 4; i++) {
-    try { const r = await fetch(u); if (r.ok) return (await r.json()).data; } catch (e) {}
-    await sleep(1500 * (i + 1));
+  const rows = [];
+  for (let start = 0; ; start += 100) {
+    const u = `https://api.nhle.com/stats/rest/en/${kind}/${rep}?isAggregate=false&isGame=false&limit=100&start=${start}&sort=playerId&cayenneExp=seasonId=${sid}%20and%20gameTypeId=2`;
+    let page = null;
+    for (let i = 0; i < 7 && !page; i++) {
+      try { const r = await fetch(u); if (r.ok) page = await r.json(); else if (r.status === 429) await sleep(((+r.headers.get('retry-after')) || 20) * 1000); } catch (e) {}
+      if (!page) await sleep(1500 * (i + 1));
+    }
+    if (!page) throw new Error('failed ' + u);
+    rows.push(...page.data);
+    if (!page.data.length || rows.length >= page.total) return rows;
+    await sleep(300);
   }
-  throw new Error('failed ' + u);
 }
 (async () => {
   for (let y = from; y <= to; y++) {
@@ -30,6 +38,9 @@ async function report(kind, rep, sid) {
     for (const p of await report('goalie', 'summary', sid)) out[p.playerId] = {
       name: p.goalieFullName, pos: 'G', team: p.teamAbbrevs, gp: p.gamesPlayed, w: p.wins, otl: p.otLosses, ga: p.goalsAgainst, sv: p.saves,
       so: p.shutouts, g: p.goals || 0, a: p.assists || 0, pim: p.penaltyMinutes || 0 };
+    await sleep(400);
+    // otl as the league counts it: Fantrax's OL is overtime losses only, NHL.com's otLosses include shootout losses
+    for (const p of await report('goalie', 'shootout', sid)) if (out[p.playerId]) out[p.playerId].otl = Math.max(0, (out[p.playerId].otl || 0) - (p.shootoutLosses || 0));
     fs.writeFileSync(file, JSON.stringify(out));
     console.log(file, Object.keys(out).length, 'players');
     await sleep(600);

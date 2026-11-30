@@ -2309,12 +2309,12 @@
   "Ukko-Pekka Luukkonen": {
    "id": "8480045",
    "gp": 15,
-   "pts": 67.6,
+   "pts": 66.6,
    "line": {
     "pos": "G",
     "gp": 15,
     "w": 8,
-    "otl": 3,
+    "otl": 2,
     "ga": 46,
     "sv": 353,
     "so": 0,
@@ -2414,12 +2414,12 @@
   "Sergei Bobrovsky": {
    "id": "8475683",
    "gp": 14,
-   "pts": 37,
+   "pts": 36,
    "line": {
     "pos": "G",
     "gp": 14,
     "w": 3,
-    "otl": 2,
+    "otl": 1,
     "ga": 51,
     "sv": 353,
     "so": 0,

@@ -24,6 +24,11 @@ for (const l of fs.readFileSync(path.join(here, 'teams.csv'), 'utf8').trim().spl
 }
 
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+// NHL ids for drafted players who played 0 games that season (injured, retired), so they aren't in that season's stats
+// file: the id still gives the pick card its NHL.com headshot. Looked up on search.d3.nhle.com (2026-11-29).
+const NOGAME_IDS = { 'sheldon souray': 8460561, 'tomas vokoun': 8460712, 'stephen johns': 8475730, 'pavel francouz': 8480925,
+  'corey crawford': 8470645, 'ben bishop': 8471750, 'gabriel landeskog': 8476455, 'evander kane': 8475169,
+  'aleksander barkov': 8477493, 'matt duchene': 8475168, 'simon edvinsson': 8482762 };
 const ALIAS = { // league-site spelling -> NHL spelling, when they differ beyond accents/punctuation
   'alex wennberg': 'alexander wennberg', 'mitch marner': 'mitchell marner', 'dan vladar': 'daniel vladar',
   'cam atkinson': 'cameron atkinson', 'mathew dumba': 'matt dumba', 'alex kerfoot': 'alexander kerfoot', 'alexander syomin': 'alexander semin', 'mike cammalleri': 'michael cammalleri',
@@ -81,7 +86,7 @@ function season(y, picksIn, live) {
     // stat line from NHL.com: skaters [gp, g, a, +/-, ppp, sog, hit, blk]; goalies [gp, w, otl, ga, sv, so]
     const line = !n ? null : n.pos === 'G' ? [n.gp, n.w, n.otl, n.ga, n.sv, n.so] : [n.gp, n.g, n.a, n.pm, n.ppp, n.sog, n.hit || 0, n.blk || 0];
     const draftTeam = n ? String(n.team || '').split(',')[0] : (p.nhl || '');
-    return [p.mgr, p.name, pos, team, pts == null ? null : Math.round(pts * 10) / 10, gp, rank, pts == null ? null : Math.round((pts - slot) * 10) / 10, null, n ? n.id : null, draftTeam, line];
+    return [p.mgr, p.name, pos, team, pts == null ? null : Math.round(pts * 10) / 10, gp, rank, pts == null ? null : Math.round((pts - slot) * 10) / 10, null, n ? n.id : (NOGAME_IDS[norm(p.name)] || null), draftTeam, line];
   });
   // position finish (among all NHL players at F / D / G)
   const posSorted = { F: [], D: [], G: [] };
