@@ -94,7 +94,7 @@ async function rosterPlayers(dates, sk, gl, groups, trades) {
   const offRoster = {};
   for (const p of freeAgents) offRoster[p.id] = p;
   for (const p of [...await leaders('HOCKEY_SKATING'), ...await leaders('POS_201')]) if (!lockOwner[p.id] && !offRoster[p.id]) offRoster[p.id] = Object.assign(p, { fa: true, mgr: null, note: 'Unowned free agent' });
-  const group = f => { const hi = played(rostered.filter(f)), lo = played(rostered.filter(f)); const best = played(Object.values(offRoster).filter(f))[0]; return { top: hi.slice(0, 3), bottom: lo.slice(-3).reverse(), fa: best && hi[0] && best.fpts > hi[0].fpts ? best : null }; };
+  const group = f => { const hi = played(rostered.filter(f)), lo = played(rostered.filter(f)); const offs = played(Object.values(offRoster).filter(f)), best = offs[0]; return { top: hi.slice(0, 3), bottom: lo.slice(-3).reverse(), fa: best && hi[0] && best.fpts > hi[0].fpts ? best : null, faTop: offs.slice(0, 3) }; };
   return {
     players: { F: group(p => !isG(p) && !isD(p)), D: group(p => !isG(p) && isD(p)), G: group(isG) },
     rosterCheck: {
@@ -256,7 +256,10 @@ window.fxWeekEntry = function (out, prevOut) {
     faHigh: { F: card(out.players.F.fa), D: card(out.players.D.fa), G: card(out.players.G.fa) },
     // 2nd and 3rd best / worst, listed under the cards (user, 2026-12-02)
     highMore: Object.fromEntries(['F', 'D', 'G'].map(k => [k, out.players[k].top.slice(1, 3).map(card)])),
-    lowMore: Object.fromEntries(['F', 'D', 'G'].map(k => [k, out.players[k].bottom.slice(1, 3).map(card)]))
+    lowMore: Object.fromEntries(['F', 'D', 'G'].map(k => [k, out.players[k].bottom.slice(1, 3).map(card)])),
+    // the best 3 players not on a roster at the lock (unowned, or picked up after it); the site's Max view ranks them
+    // with the rostered players, tagged FA (user, 2026-12-02)
+    faMore: Object.fromEntries(['F', 'D', 'G'].map(k => [k, (out.players[k].faTop || []).map(card)]))
   };
   const trades = out.trades.filter(t => t.moves.some(m => m.executed !== false)).map(t => {
     const sides = {};

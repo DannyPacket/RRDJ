@@ -210,17 +210,12 @@ table.rivals .mh { max-width: 520px; }
 :root[data-theme="dark"] .tl-light { display: none; } :root[data-theme="dark"] .tl-dark { display: inline; }
 .star .slot { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 4px; font: 700 10px var(--mono); letter-spacing: .06em; line-height: 16px; vertical-align: 1px; border: 1px solid var(--line); }
 .star .slot.active { color: var(--win); border-color: color-mix(in srgb, var(--win) 45%, transparent); }
+.star .slot.fa { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 45%, transparent); }
 .star .slot.bench, .star .slot.ir { color: var(--muted); background: var(--chip); }
 .star .pos { font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
 .star .pts { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1; }
 .star.hi .pts { color: var(--win); } .star.lo .pts { color: var(--loss); }
 .star .tag.note { justify-self: start; margin: 4px 0 0; text-transform: none; letter-spacing: 0; font-weight: 500; }
-.fa-note { display: grid; gap: 1px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; line-height: 1.35; }
-.fa-label { font: 600 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--blue); }
-/* "Best/Worst active" line on a bench card (Max view) */
-.act-note { display: grid; gap: 1px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; line-height: 1.35; margin-right: -78px; }
-.act-note .fa-label { color: var(--win); }
-.star.lo .act-note .fa-label { color: var(--loss); }
 /* 2nd and 3rd under the top & bottom cards */
 .star-more { list-style: none; margin: 8px -78px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--line); display: grid; gap: 3px; font-size: 12px; line-height: 1.35; }
 .star .star-more > li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 3.2em; gap: 6px; align-items: baseline; }
@@ -1183,30 +1178,25 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       // act = the Active-only pick for this spot, noted on a bench card (option B)
       // position eligibility after the team, e.g. "COL · D", "EDM · C/LW/RW" (a D can be forward-eligible too)
       const elig = p => (p.pos || "").replace(/,/g, "/");
-      const card = (p, pos, kind, fa, act, more) => p ? h("div", { class: "star " + kind }, shot(p),
+      const slotTip = p => p.slot === "FA" ? (p.note || "Free agent") + (p.mgr ? " · " + p.mgr : "") + ": not on a roster at the lock" : p.slot === "Bench" ? "On " + p.mgr + "'s bench this week: his points didn't count toward the team score" : p.slot === "IR" ? "On " + p.mgr + "'s injured reserve this week" : "In " + p.mgr + "'s active lineup this week";
+      const slotTag = (p, ir) => p.slot ? h("span", { class: "slot " + p.slot.toLowerCase(), title: slotTip(p) }, p.slot === "IR" ? ir : p.slot) : null;
+      const card = (p, pos, kind, more) => p ? h("div", { class: "star " + kind }, shot(p),
         // where he sat in the manager's lineup that week (Fantrax roster status: Active / Bench / IR)
-        h("span", { class: "pos" }, pos, p.slot ? h("span", { class: "slot " + p.slot.toLowerCase(), title: p.slot === "Bench" ? "On " + p.mgr + "'s bench this week: his points didn't count toward the team score" : p.slot === "IR" ? "On " + p.mgr + "'s injured reserve this week" : "In " + p.mgr + "'s active lineup this week" }, p.slot === "IR" ? "Inj Res" : p.slot) : null),
+        h("span", { class: "pos" }, pos, slotTag(p, "Inj Res")),
         h("span", { class: "pts num" }, fmt(p.pts)),
         h("span", null, h("span", { class: "mgr" }, p.name), " ", h("span", { class: "muted small" }, (p.nhl2 ? p.nhl2 + " → " + p.nhl : p.nhl) + (elig(p) ? " · " + elig(p) : ""))),
-        h("span", { class: "muted small" }, h("span", { class: "mgr", style: "color:var(--ink)" }, p.mgr), team(p.mgr) ? " - " + team(p.mgr) : ""),
+        h("span", { class: "muted small" }, h("span", { class: "mgr", style: "color:var(--ink)" }, p.mgr || "Unowned"), p.mgr && team(p.mgr) ? " - " + team(p.mgr) : ""),
         // The week's stat line behind the score (current season; Fantrax keeps stats by date)
         p.stats ? (cs => h("table", { class: "tt-stat card-stat num" },
           h("thead", null, h("tr", null, h("th", null, "GP"), cs.map(c => h("th", null, c[0])))),
           h("tbody", null, h("tr", null, h("td", null, p.stats.GP), cs.map(c => h("td", null, c[1](p.stats)))))))(cardCols("W" in p.stats, p.stats)) : null,
-        p.note ? h("span", { class: "tag note" }, p.note) : null,
+        p.note && !(p.slot === "FA" && !p.mgr) ? h("span", { class: "tag note" }, p.note) : null,
         // the 2nd and 3rd best (or worst), Max and Active views, name, team, manager, score (user, 2026-12-02)
         more && more.length ? h("ol", { class: "star-more", start: 2 }, more.map((r, i) => h("li", null,
           h("span", { class: "ru-rk num" }, ["2nd", "3rd"][i]),
-          h("span", { class: "ru-who" }, h("span", { class: "mgr" }, r.name), " ", h("span", { class: "muted" }, r.nhl + (elig(r) ? " · " + elig(r) : "")), h("span", { class: "muted" }, " · " + r.mgr)),
-          r.slot ? h("span", { class: "slot " + r.slot.toLowerCase(), title: r.slot === "Bench" ? "On " + r.mgr + "'s bench this week: his points didn't count" : "In " + r.mgr + "'s Active lineup this week" }, r.slot === "IR" ? "IR" : r.slot) : h("span"),
-          h("span", { class: "num ru-pts" }, fmt(r.pts))))) : null,
-        fa ? h("div", { class: "fa-note" },
-          h("span", { class: "fa-label" }, "Free agent outscored him"),
-          h("span", null, h("span", { class: "mgr" }, fa.name), " ", h("span", { class: "muted" }, fa.nhl + (elig(fa) ? " · " + elig(fa) : "")), " ", h("span", { class: "num" }, fmt(fa.pts))),
-          h("span", { class: "muted" }, fa.mgr ? "Picked up by " + fa.mgr + " after the cutoff · " + (fa.note || "").replace(/^(Free agent pickup|Waiver claim) /, "") : "Not on any roster")) : null,
-        act && p.slot === "Bench" && act.name !== p.name ? h("div", { class: "act-note" },
-          h("span", { class: "fa-label" }, (kind === "hi" ? "Best" : "Worst") + " active"),
-          h("span", null, h("span", { class: "mgr" }, act.name), " ", h("span", { class: "muted" }, act.nhl + (elig(act) ? " · " + elig(act) : "")), " ", h("span", { class: "num" }, fmt(act.pts)), h("span", { class: "muted" }, " · " + act.mgr))) : null) : null;
+          h("span", { class: "ru-who" }, h("span", { class: "mgr" }, r.name), " ", h("span", { class: "muted" }, r.nhl + (elig(r) ? " · " + elig(r) : "")), h("span", { class: "muted" }, " · " + (r.mgr || "Unowned"))),
+          slotTag(r, "IR") || h("span"),
+          h("span", { class: "num ru-pts" }, fmt(r.pts))))) : null) : null;
       const names = { F: "Forward", D: "Defense", G: "Goalie" };
       // Option A: Max (every rostered player, as before) or Active (only players in an Active lineup slot)
       const A = w.players.active, mode = A && cardMode === "active" ? "active" : "max";
@@ -1214,14 +1204,22 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         [["max", "Max", "Everyone on a roster, bench included"], ["active", "Active", "Only players in an Active lineup slot"]].map(([v, l, t]) =>
           h("button", { type: "button", title: t, "aria-pressed": mode === v ? "true" : "false", onclick: () => { cardMode = v; try { localStorage.setItem("rrdj-cards", v); } catch (e) {} const y = window.scrollY; pick(s.id, w.week, false); window.scrollTo(0, y); } }, l))) : null;
       const src = mode === "active" ? A : w.players;
+      // Max highs rank everyone: rostered players plus free agents (not on a roster at the lock, tagged FA), top 3 (user, 2026-12-02)
+      const maxHigh = k => {
+        const P = w.players, fa1 = P.faHigh && P.faHigh[k], seen = new Set();
+        const all = [P.high[k], ...((P.highMore || {})[k] || []), ...((P.faMore || {})[k] || []).map(x => Object.assign({}, fa1 && fa1.name === x.name && fa1.nhl === x.nhl ? fa1 : x, { slot: "FA" }))]
+          .filter(x => x && !seen.has(x.name + "|" + x.nhl) && seen.add(x.name + "|" + x.nhl)).sort((x, y) => y.pts - x.pts);
+        return [all[0], all.slice(1, 3)];
+      };
+      const highOf = k => mode === "max" ? maxHigh(k) : [src.high[k], src.highMore && src.highMore[k]];
       stars.push(sec("Top & bottom players",
         h("div", { class: "subhead seg-row" }, h("span", null, "Highest scoring (" + label + ")" + (mode === "active" ? " · active lineups" : "")), toggle),
-        h("div", { class: "stars" }, ["F", "D", "G"].map(k => card(src.high[k], names[k], "hi", mode === "max" && w.players.faHigh && w.players.faHigh[k], mode === "max" && A && A.high[k], src.highMore && src.highMore[k]))),
+        h("div", { class: "stars" }, ["F", "D", "G"].map(k => { const [top, more] = highOf(k); return card(top, names[k], "hi", more); })),
         h("div", { class: "subhead", style: "margin-top:6px" }, "Lowest scoring (" + label + ")" + (mode === "active" ? " · active lineups" : "")),
-        h("div", { class: "stars" }, ["F", "D", "G"].map(k => card(src.low[k], names[k], "lo", null, mode === "max" && A && A.low[k], src.lowMore && src.lowMore[k]))),
+        h("div", { class: "stars" }, ["F", "D", "G"].map(k => card(src.low[k], names[k], "lo", src.lowMore && src.lowMore[k]))),
         fromSheet ? h("div", { class: "muted small" }, "Yahoo season: each player's points are what he scored for his manager this week (only days in the starting lineup count), among every player on that roster during the week; lowest needs at least 1 game counted. Yahoo doesn't keep weekly stats for unowned players in past seasons, so there's no free-agent comparison.") :
-        h("div", { class: "muted small" }, "Players on a roster at the week's roster lock (puck drop of the first game), with at least 1 game played, credited to that manager for the whole week even if dropped or traded later. If a free agent (unowned, or picked up after the cutoff) beat the top score, he's noted in small text on that card." +
-          (w.players.active ? " Max counts everyone on a roster, bench included; Active counts only players in an Active lineup slot that week. In Max, a bench card also names the best (or worst) active player." : ""))));
+        h("div", { class: "muted small" }, "Players on a roster at the week's roster lock (puck drop of the first game), with at least 1 game played, credited to that manager for the whole week even if dropped or traded later. In Max, the highest scoring also ranks free agents (unowned at the lock, or picked up after it), tagged FA; lowest is rostered players only." +
+          (w.players.active ? " Max counts everyone on a roster, bench included; Active counts only players in an Active lineup slot that week." : ""))));
     }
 
     $("content").replaceChildren(...[
