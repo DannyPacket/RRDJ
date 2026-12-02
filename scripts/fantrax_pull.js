@@ -249,7 +249,7 @@ window.fxWeekEntry = function (out, prevOut) {
   const sb = {};
   standings.forEach(s => { const k = s.streak[0], n = +s.streak.slice(1); if (n >= 3) { const key = k + n; (sb[key] = sb[key] || { kind: k, n, mgrs: [] }).mgrs.push(s.mgr); } });
   const streaks = Object.values(sb).sort((a, b) => (a.kind === b.kind ? b.n - a.n : a.kind === 'W' ? -1 : 1));
-  const card = p => p && Object.assign({ name: p.name, nhl: p.nhl, pts: p.fpts, mgr: p.mgr }, p.note ? { note: p.note } : {});
+  const card = p => p && Object.assign({ name: p.name, nhl: p.nhl, pos: (p.pos || '').replace(/,/g, '/'), pts: p.fpts, mgr: p.mgr }, p.note ? { note: p.note } : {});
   const players = {
     high: { F: card(out.players.F.top[0]), D: card(out.players.D.top[0]), G: card(out.players.G.top[0]) },
     low: { F: card(out.players.F.bottom[0]), D: card(out.players.D.bottom[0]), G: card(out.players.G.bottom[0]) },
@@ -390,16 +390,19 @@ window.fxActiveCards = async function (entry) {
         for (const k of STAT_KEYS[isG ? 'goalie' : 'skater']) stats[k] = num(col(k));
         if (!stats.GP) continue;
         const pos = isG ? 'G' : (sc.posShortNames || '').split(',').every(p => p === 'D') ? 'D' : 'F';
-        pl.push({ name: sc.name, nhl: sc.teamShortName, pos, pts: num(iF), mgr: slot[sc.scorerId].mgr, stats, slot: 'Active' });
+        pl.push({ name: sc.name, nhl: sc.teamShortName, pos, elig: (sc.posShortNames || '').replace(/,/g, '/'), pts: num(iF), mgr: slot[sc.scorerId].mgr, stats, slot: 'Active' });
       }
       if ([...need].every(x => found.has(x))) break;
     }
   }
-  const act = { high: {}, low: {} };
+  // highMore / lowMore = the 2nd and 3rd best (and worst), shown as a short list under the Active cards (user, 2026-12-02)
+  const act = { high: {}, low: {}, highMore: {}, lowMore: {} };
   for (const p of ['F', 'D', 'G']) {
     const g = pl.filter(x => x.pos === p).sort((a, b) => b.pts - a.pts);
-    const strip = x => x && { name: x.name, nhl: x.nhl, pts: x.pts, mgr: x.mgr, stats: x.stats, slot: 'Active' };
+    const strip = x => x && { name: x.name, nhl: x.nhl, pos: x.elig, pts: x.pts, mgr: x.mgr, stats: x.stats, slot: 'Active' };
+    const short = x => ({ name: x.name, nhl: x.nhl, pos: x.elig, pts: x.pts, mgr: x.mgr });
     act.high[p] = strip(g[0]); act.low[p] = strip(g[g.length - 1]);
+    act.highMore[p] = g.slice(1, 3).map(short); act.lowMore[p] = g.slice(-3, -1).reverse().map(short);
   }
   entry.players.active = act;
   return entry;
