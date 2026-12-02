@@ -94,7 +94,7 @@ async function rosterPlayers(dates, sk, gl, groups, trades) {
   const offRoster = {};
   for (const p of freeAgents) offRoster[p.id] = p;
   for (const p of [...await leaders('HOCKEY_SKATING'), ...await leaders('POS_201')]) if (!lockOwner[p.id] && !offRoster[p.id]) offRoster[p.id] = Object.assign(p, { fa: true, mgr: null, note: 'Unowned free agent' });
-  const group = f => { const hi = played(rostered.filter(f)), lo = played(rostered.filter(f)); const offs = played(Object.values(offRoster).filter(f)), best = offs[0]; return { top: hi.slice(0, 3), bottom: lo.slice(-3).reverse(), fa: best && hi[0] && best.fpts > hi[0].fpts ? best : null, faTop: offs.slice(0, 3) }; };
+  const group = f => { const hi = played(rostered.filter(f)), lo = played(rostered.filter(f)); const offs = played(Object.values(offRoster).filter(f)), best = offs[0]; return { top: hi.slice(0, 3), bottom: lo.slice(-3).reverse(), fa: best && hi[0] && best.fpts > hi[0].fpts ? best : null, faTop: offs.slice(0, 3), ros: hi.map(p => p.fpts), off: offs.map(p => p.fpts) }; };
   return {
     players: { F: group(p => !isG(p) && !isD(p)), D: group(p => !isG(p) && isD(p)), G: group(isG) },
     rosterCheck: {
@@ -412,6 +412,19 @@ window.fxActiveCards = async function (entry) {
     act.highMore[p] = g.slice(1, 3).map(short); act.lowMore[p] = g.slice(-3, -1).reverse().map(short);
   }
   entry.players.active = act;
+  return entry;
+};
+
+// Where the best (and worst) Active player ranks in the Max view: among everyone on a roster at the lock plus free agents for
+// highs, rostered only for lows. Adds maxRank to entry.players.active.high/low cards; the site lists him as a 4th row when
+// Max's top 3 has no Active player (user, 2026-12-02). Run after fxActiveCards, with the same week's fxPull output.
+window.fxActiveRank = function (entry, out) {
+  const A = entry.players.active;
+  for (const k of ['F', 'D', 'G']) {
+    const g = out.players[k], hi = A.high[k], lo = A.low[k];
+    if (hi) hi.maxRank = 1 + g.ros.filter(v => v > hi.pts).length + g.off.filter(v => v > hi.pts).length;
+    if (lo) lo.maxRank = 1 + g.ros.filter(v => v < lo.pts).length;
+  }
   return entry;
 };
 
