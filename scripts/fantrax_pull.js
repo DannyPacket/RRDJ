@@ -253,7 +253,10 @@ window.fxWeekEntry = function (out, prevOut) {
   const players = {
     high: { F: card(out.players.F.top[0]), D: card(out.players.D.top[0]), G: card(out.players.G.top[0]) },
     low: { F: card(out.players.F.bottom[0]), D: card(out.players.D.bottom[0]), G: card(out.players.G.bottom[0]) },
-    faHigh: { F: card(out.players.F.fa), D: card(out.players.D.fa), G: card(out.players.G.fa) }
+    faHigh: { F: card(out.players.F.fa), D: card(out.players.D.fa), G: card(out.players.G.fa) },
+    // 2nd and 3rd best / worst, listed under the cards (user, 2026-12-02)
+    highMore: Object.fromEntries(['F', 'D', 'G'].map(k => [k, out.players[k].top.slice(1, 3).map(card)])),
+    lowMore: Object.fromEntries(['F', 'D', 'G'].map(k => [k, out.players[k].bottom.slice(1, 3).map(card)]))
   };
   const trades = out.trades.filter(t => t.moves.some(m => m.executed !== false)).map(t => {
     const sides = {};

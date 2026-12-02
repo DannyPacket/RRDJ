@@ -221,8 +221,7 @@ table.rivals .mh { max-width: 520px; }
 .act-note { display: grid; gap: 1px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; line-height: 1.35; margin-right: -78px; }
 .act-note .fa-label { color: var(--win); }
 .star.lo .act-note .fa-label { color: var(--loss); }
-/* 2nd and 3rd under the Active cards */
-.star .elig { color: var(--ink); letter-spacing: .06em; }
+/* 2nd and 3rd under the top & bottom cards */
 .star-more { list-style: none; margin: 8px -78px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--line); display: grid; gap: 3px; font-size: 12px; line-height: 1.35; }
 .star .star-more > li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; }
 .star-more .ru-rk { font: 600 10px var(--mono); color: var(--muted); }
@@ -1180,31 +1179,31 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         h("span", { class: "badge" }, tlogo(p.nhl)),
         p.nhl2 ? h("span", { class: "badge b2", title: "Traded in the NHL that week: " + p.nhl2 + " to " + p.nhl }, tlogo(p.nhl2)) : null);
       // act = the Active-only pick for this spot, noted on a bench card (option B)
-      // eligibility on forward cards (C, LW, RW, or a mix like C/LW); D and G cards already say it in the label
-      const elig = p => { const e = (p.pos || "").replace(/,/g, "/"); return e && !/^(D|G)$/.test(e) ? e : ""; };
+      // position eligibility after the team, e.g. "COL · D", "EDM · C/LW/RW" (a D can be forward-eligible too)
+      const elig = p => (p.pos || "").replace(/,/g, "/");
       const card = (p, pos, kind, fa, act, more) => p ? h("div", { class: "star " + kind }, shot(p),
         // where he sat in the manager's lineup that week (Fantrax roster status: Active / Bench / IR)
-        h("span", { class: "pos" }, pos, elig(p) ? h("span", { class: "elig" }, " · " + elig(p)) : null, p.slot ? h("span", { class: "slot " + p.slot.toLowerCase(), title: p.slot === "Bench" ? "On " + p.mgr + "'s bench this week: his points didn't count toward the team score" : p.slot === "IR" ? "On " + p.mgr + "'s injured reserve this week" : "In " + p.mgr + "'s active lineup this week" }, p.slot === "IR" ? "Inj Res" : p.slot) : null),
+        h("span", { class: "pos" }, pos, p.slot ? h("span", { class: "slot " + p.slot.toLowerCase(), title: p.slot === "Bench" ? "On " + p.mgr + "'s bench this week: his points didn't count toward the team score" : p.slot === "IR" ? "On " + p.mgr + "'s injured reserve this week" : "In " + p.mgr + "'s active lineup this week" }, p.slot === "IR" ? "Inj Res" : p.slot) : null),
         h("span", { class: "pts num" }, fmt(p.pts)),
-        h("span", null, h("span", { class: "mgr" }, p.name), " ", h("span", { class: "muted small" }, p.nhl2 ? p.nhl2 + " → " + p.nhl : p.nhl)),
+        h("span", null, h("span", { class: "mgr" }, p.name), " ", h("span", { class: "muted small" }, (p.nhl2 ? p.nhl2 + " → " + p.nhl : p.nhl) + (elig(p) ? " · " + elig(p) : ""))),
         h("span", { class: "muted small" }, h("span", { class: "mgr", style: "color:var(--ink)" }, p.mgr), team(p.mgr) ? " - " + team(p.mgr) : ""),
         // The week's stat line behind the score (current season; Fantrax keeps stats by date)
         p.stats ? (cs => h("table", { class: "tt-stat card-stat num" },
           h("thead", null, h("tr", null, h("th", null, "GP"), cs.map(c => h("th", null, c[0])))),
           h("tbody", null, h("tr", null, h("td", null, p.stats.GP), cs.map(c => h("td", null, c[1](p.stats)))))))(cardCols("W" in p.stats, p.stats)) : null,
         p.note ? h("span", { class: "tag note" }, p.note) : null,
-        fa ? h("div", { class: "fa-note" },
-          h("span", { class: "fa-label" }, "Free agent outscored him"),
-          h("span", null, h("span", { class: "mgr" }, fa.name), " ", h("span", { class: "muted" }, fa.nhl), " ", h("span", { class: "num" }, fmt(fa.pts))),
-          h("span", { class: "muted" }, fa.mgr ? "Picked up by " + fa.mgr + " after the cutoff · " + (fa.note || "").replace(/^(Free agent pickup|Waiver claim) /, "") : "Not on any roster")) : null,
-        act && p.slot === "Bench" && act.name !== p.name ? h("div", { class: "act-note" },
-          h("span", { class: "fa-label" }, (kind === "hi" ? "Best" : "Worst") + " active"),
-          h("span", null, h("span", { class: "mgr" }, act.name), " ", h("span", { class: "muted" }, act.nhl), " ", h("span", { class: "num" }, fmt(act.pts)), h("span", { class: "muted" }, " · " + act.mgr))) : null,
-        // Active view: the 2nd and 3rd best (or worst) active players, name, team, manager, score (user, 2026-12-02)
+        // the 2nd and 3rd best (or worst), Max and Active views, name, team, manager, score (user, 2026-12-02)
         more && more.length ? h("ol", { class: "star-more", start: 2 }, more.map((r, i) => h("li", null,
           h("span", { class: "ru-rk num" }, ["2nd", "3rd"][i]),
           h("span", { class: "ru-who" }, h("span", { class: "mgr" }, r.name), " ", h("span", { class: "muted" }, r.nhl + (elig(r) ? " · " + elig(r) : "")), h("span", { class: "muted" }, " · " + r.mgr)),
-          h("span", { class: "num ru-pts" }, fmt(r.pts))))) : null) : null;
+          h("span", { class: "num ru-pts" }, fmt(r.pts))))) : null,
+        fa ? h("div", { class: "fa-note" },
+          h("span", { class: "fa-label" }, "Free agent outscored him"),
+          h("span", null, h("span", { class: "mgr" }, fa.name), " ", h("span", { class: "muted" }, fa.nhl + (elig(fa) ? " · " + elig(fa) : "")), " ", h("span", { class: "num" }, fmt(fa.pts))),
+          h("span", { class: "muted" }, fa.mgr ? "Picked up by " + fa.mgr + " after the cutoff · " + (fa.note || "").replace(/^(Free agent pickup|Waiver claim) /, "") : "Not on any roster")) : null,
+        act && p.slot === "Bench" && act.name !== p.name ? h("div", { class: "act-note" },
+          h("span", { class: "fa-label" }, (kind === "hi" ? "Best" : "Worst") + " active"),
+          h("span", null, h("span", { class: "mgr" }, act.name), " ", h("span", { class: "muted" }, act.nhl + (elig(act) ? " · " + elig(act) : "")), " ", h("span", { class: "num" }, fmt(act.pts)), h("span", { class: "muted" }, " · " + act.mgr))) : null) : null;
       const names = { F: "Forward", D: "Defense", G: "Goalie" };
       // Option A: Max (every rostered player, as before) or Active (only players in an Active lineup slot)
       const A = w.players.active, mode = A && cardMode === "active" ? "active" : "max";
@@ -1214,9 +1213,9 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       const src = mode === "active" ? A : w.players;
       stars.push(sec("Top & bottom players",
         h("div", { class: "subhead seg-row" }, h("span", null, "Highest scoring (" + label + ")" + (mode === "active" ? " · active lineups" : "")), toggle),
-        h("div", { class: "stars" }, ["F", "D", "G"].map(k => card(src.high[k], names[k], "hi", mode === "max" && w.players.faHigh && w.players.faHigh[k], mode === "max" && A && A.high[k], mode === "active" && A.highMore && A.highMore[k]))),
+        h("div", { class: "stars" }, ["F", "D", "G"].map(k => card(src.high[k], names[k], "hi", mode === "max" && w.players.faHigh && w.players.faHigh[k], mode === "max" && A && A.high[k], src.highMore && src.highMore[k]))),
         h("div", { class: "subhead", style: "margin-top:6px" }, "Lowest scoring (" + label + ")" + (mode === "active" ? " · active lineups" : "")),
-        h("div", { class: "stars" }, ["F", "D", "G"].map(k => card(src.low[k], names[k], "lo", null, mode === "max" && A && A.low[k], mode === "active" && A.lowMore && A.lowMore[k]))),
+        h("div", { class: "stars" }, ["F", "D", "G"].map(k => card(src.low[k], names[k], "lo", null, mode === "max" && A && A.low[k], src.lowMore && src.lowMore[k]))),
         fromSheet ? h("div", { class: "muted small" }, "Yahoo season: each player's points are what he scored for his manager this week (only days in the starting lineup count), among every player on that roster during the week; lowest needs at least 1 game counted. Yahoo doesn't keep weekly stats for unowned players in past seasons, so there's no free-agent comparison.") :
         h("div", { class: "muted small" }, "Players on a roster at the week's roster lock (puck drop of the first game), with at least 1 game played, credited to that manager for the whole week even if dropped or traded later. If a free agent (unowned, or picked up after the cutoff) beat the top score, he's noted in small text on that card." +
           (w.players.active ? " Max counts everyone on a roster, bench included; Active counts only players in an Active lineup slot that week. In Max, a bench card also names the best (or worst) active player." : ""))));
