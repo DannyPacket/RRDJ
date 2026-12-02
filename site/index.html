@@ -223,9 +223,11 @@ table.rivals .mh { max-width: 520px; }
 .star.lo .act-note .fa-label { color: var(--loss); }
 /* 2nd and 3rd under the top & bottom cards */
 .star-more { list-style: none; margin: 8px -78px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--line); display: grid; gap: 3px; font-size: 12px; line-height: 1.35; }
-.star .star-more > li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; }
+.star .star-more > li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 3.2em; gap: 6px; align-items: baseline; }
 .star-more .ru-rk { font: 600 10px var(--mono); color: var(--muted); }
 .star-more .ru-pts { font-weight: 700; }
+.star .star-more .slot { margin-left: 0; padding: 0 4px; font-size: 9px; line-height: 13px; text-transform: uppercase; }
+.star-more .ru-pts { text-align: right; }
 .star.hi .star-more .ru-pts { color: var(--win); } .star.lo .star-more .ru-pts { color: var(--loss); }
 /* Max | Active switch on the Top & bottom section */
 .seg-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -1196,6 +1198,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         more && more.length ? h("ol", { class: "star-more", start: 2 }, more.map((r, i) => h("li", null,
           h("span", { class: "ru-rk num" }, ["2nd", "3rd"][i]),
           h("span", { class: "ru-who" }, h("span", { class: "mgr" }, r.name), " ", h("span", { class: "muted" }, r.nhl + (elig(r) ? " · " + elig(r) : "")), h("span", { class: "muted" }, " · " + r.mgr)),
+          r.slot ? h("span", { class: "slot " + r.slot.toLowerCase(), title: r.slot === "Bench" ? "On " + r.mgr + "'s bench this week: his points didn't count" : "In " + r.mgr + "'s Active lineup this week" }, r.slot === "IR" ? "IR" : r.slot) : h("span"),
           h("span", { class: "num ru-pts" }, fmt(r.pts))))) : null,
         fa ? h("div", { class: "fa-note" },
           h("span", { class: "fa-label" }, "Free agent outscored him"),

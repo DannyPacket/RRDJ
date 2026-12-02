@@ -334,8 +334,9 @@ window.fxTradeTrackerWeekly = async function (out) {
 // The week's stat line for each top/bottom player card (the user's request, 2026-11-09): GP plus the same stat keys
 // as the trade tracker, over the week's dates. Adds `stats` to every card in entry.players (high, low, faHigh).
 window.fxCardStats = async function (entry) {
-  for (const kind of ['high', 'low', 'faHigh']) for (const pos of ['F', 'D', 'G']) {
-    const c = entry.players[kind] && entry.players[kind][pos];
+  // also the 2nd and 3rd (highMore / lowMore), tagged Active / Bench on the site (user, 2026-12-02)
+  const cards = ['high', 'low', 'faHigh', 'highMore', 'lowMore'].flatMap(kind => ['F', 'D', 'G'].flatMap(pos => [].concat((entry.players[kind] || {})[pos] || [])));
+  for (const c of cards) {
     if (!c) continue;
     const isG = pos === 'G';
     const d = await fx('getPlayerStats', { statusOrTeamFilter: 'ALL', searchName: c.name, positionOrGroup: isG ? 'POS_201' : 'HOCKEY_SKATING', startDate: entry.start, endDate: entry.end, timeframeTypeCode: 'BY_DATE', pageNumber: '1', maxResultsPerPage: '50' });
@@ -403,7 +404,7 @@ window.fxActiveCards = async function (entry) {
   for (const p of ['F', 'D', 'G']) {
     const g = pl.filter(x => x.pos === p).sort((a, b) => b.pts - a.pts);
     const strip = x => x && { name: x.name, nhl: x.nhl, pos: x.elig, pts: x.pts, mgr: x.mgr, stats: x.stats, slot: 'Active' };
-    const short = x => ({ name: x.name, nhl: x.nhl, pos: x.elig, pts: x.pts, mgr: x.mgr });
+    const short = x => ({ name: x.name, nhl: x.nhl, pos: x.elig, pts: x.pts, mgr: x.mgr, slot: 'Active' });
     act.high[p] = strip(g[0]); act.low[p] = strip(g[g.length - 1]);
     act.highMore[p] = g.slice(1, 3).map(short); act.lowMore[p] = g.slice(-3, -1).reverse().map(short);
   }
