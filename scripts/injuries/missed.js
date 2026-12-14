@@ -8,6 +8,9 @@ const pool = JSON.parse(fs.readFileSync(process.env.NHL_POOL || path.join(__dirn
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
 const byName = {}; for (const [id, p] of Object.entries(pool)) (byName[norm(p.name)] = byName[norm(p.name)] || []).push(Object.assign({ id }, p));
 const cacheF = path.join(dir, 'cache.json'); const cache = fs.existsSync(cacheF) ? JSON.parse(fs.readFileSync(cacheF, 'utf8')) : {};
+// Current-season game logs and team schedules change every week: never reuse a cached copy (a stale log made every
+// player look like they missed the new week's games, 2026-12-14). Player searches and past seasons stay cached.
+for (const u of Object.keys(cache)) if (/\/(game-log|club-schedule-season)\//.test(u) && /20262027/.test(u)) delete cache[u];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function get(u) {
   if (cache[u]) return cache[u];
