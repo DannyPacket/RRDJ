@@ -826,7 +826,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
    with the standings journey under the first two */
 .export-sheet.x3-sheet { width: 2424px; }
 .export-sheet .x3 { display: grid; grid-template-columns: 560px 600px 1136px; grid-template-areas: "recap side rest" "journey journey rest"; gap: 28px 32px; align-items: start; }
-.export-sheet .x3-recap { grid-area: recap; }
+.export-sheet .x3-recap { grid-area: recap; display: grid; gap: 24px; }
 .export-sheet .x3-side { grid-area: side; display: grid; gap: 24px; }
 .export-sheet .x3-journey { grid-area: journey; }
 .export-sheet .x3-rest { grid-area: rest; display: grid; gap: 24px; }
@@ -3274,18 +3274,20 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
         const ups = [...weekSec.querySelectorAll(".upnext")];
         const journey = byH2("Standings journey"), streaks = body.querySelector(".pair"), players = byH2("Top & bottom"), mv = body.querySelector(".cols.mv");
         const foot = body.querySelector(":scope > footer");
-        // a report card (mid-season / end of regular season) moves out of the recap into column 2, under results & up next:
+        // a report card (mid-season / end of regular season) moves out of the recap to just below it in column 1 (the user, 2026-12-14):
         // everything in the recap before "Now, the week." (the opener, the All-Star card, its notes, the trends)
         let report = null;
         const rc = weekSec.querySelector(".recap"), kids = rc ? [...rc.children] : [], cut = kids.findIndex(p => p.tagName === "P" && /^Now, the week\. /.test(p.textContent));
         if (cut > 0 && kids.slice(0, cut).some(k => k.classList.contains("asc"))) {
           const part = kids.slice(0, cut);
           kids[cut].textContent = kids[cut].textContent.replace(/^Now, the week\. /, "");
+          // it now comes after the roundup, so drop "before the weekly roundup" from its opener
+          if (part[0].tagName === "P") part[0].textContent = part[0].textContent.replace(/, so before the weekly roundup, here's/, ", so here's").replace(/Before the weekly roundup, here's/, "Here's");
           report = h("section", null, h("h2", null, w.allStars && /^Mid/.test(w.allStars.title || "") ? "Mid-season report" : "Regular-season report"), h("div", { class: "panel" }, h("div", { class: "recap" }, part)));
         }
         body.replaceChildren(h("div", { class: "x3" },
-          h("div", { class: "x3-recap" }, weekSec),
-          h("div", { class: "x3-side" }, standSec, ups.length ? h("section", null, h("h2", null, "Results & up next"), h("div", { class: "panel" }, ups)) : null, report),
+          h("div", { class: "x3-recap" }, weekSec, report),
+          h("div", { class: "x3-side" }, standSec, ups.length ? h("section", null, h("h2", null, "Results & up next"), h("div", { class: "panel" }, ups)) : null),
           journey ? h("div", { class: "x3-journey" }, journey) : null,
           h("div", { class: "x3-rest" }, [streaks, players, mv].filter(Boolean))), foot || "");
       }
