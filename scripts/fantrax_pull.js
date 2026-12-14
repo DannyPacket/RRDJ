@@ -331,16 +331,18 @@ window.fxTradeTrackerWeekly = async function (out) {
       if (!m.scorerId || m.executed === false) continue;
       const p = base.trades[ti].sides.find(sd => sd.mgr === m.to).gets.find(g => g.name === m.player);
       const until = m.left && m.left < out.dates.end ? m.left : out.dates.end;
-      p.byWeek = {}; p.gpByWeek = {}; p.statsByWeek = {};
+      p.byWeek = {}; p.gpByWeek = {}; p.statsByWeek = {}; p.allByWeek = {};
       for (const w of weeks) {
         const s = t.countedFrom > w.start ? t.countedFrom : w.start, e = until < w.end ? until : w.end;
         if (s > e) continue;
-        if (!(await activeIn(m.to, w.week, m.scorerId))) continue;
+        // allByWeek: every game while on the new team's roster, bench included (shown in parentheses on the site)
         const r = await weekStats(m, s, e);
         if (!r) continue;
+        p.allByWeek[w.week] = r.pts;
+        if (!(await activeIn(m.to, w.week, m.scorerId))) continue;
         p.byWeek[w.week] = r.pts; p.gpByWeek[w.week] = r.gp; p.statsByWeek[w.week] = r.stats;
       }
-      p.pts = r1(Object.values(p.byWeek).reduce((a, x) => a + x, 0)); p.gp = Object.values(p.gpByWeek).reduce((a, x) => a + x, 0);
+      p.pts = r1(Object.values(p.byWeek).reduce((a, x) => a + x, 0)); p.allPts = r1(Object.values(p.allByWeek).reduce((a, x) => a + x, 0)); p.gp = Object.values(p.gpByWeek).reduce((a, x) => a + x, 0);
     }
   }
   return base;

@@ -191,6 +191,8 @@ for (const t of all) {
         // his NHL team in the tracker data (where he plays now, if he has moved since the trade)
         nhlNow: tp && tp.nhl && tp.nhl !== p.nhl ? tp.nhl : undefined, pid: hasImg(id) ? id : null,
         pts: pts == null ? null : r1(pts), gp: gp != null ? gp : yGP, left: tp && tp.left || null,
+        // Active-only trackers also keep every game on the new team's roster, bench included (shown in parentheses)
+        allPts: tp && tp.allPts != null ? tp.allPts : undefined, allByWeek: tp && tp.allByWeek || undefined,
         asOf: ao ? { gp: ao.gp, pts: ao.pts } : null,
         // Fantrax seasons store each player's points, games and stat line week by week: the tracker shows totals and the last week
         byWeek: tp && tp.statsByWeek ? tp.byWeek || null : undefined, gpByWeek: tp && tp.statsByWeek ? tp.gpByWeek || null : undefined,
@@ -213,6 +215,7 @@ for (const t of all) {
       finish: fr ? fr.rank : null, champion: champ[s.id] === x.mgr,
       tradeNo: counts[x.mgr], gets,
       total: tr ? r1(gets.reduce((a, p) => a + (p.pts || 0), 0)) : null,
+      allTotal: tr && gets.some(p => p.allPts != null) ? r1(gets.reduce((a, p) => a + (p.allPts != null ? p.allPts : (p.pts || 0)), 0)) : null,
       asOfTotal: gets.some(p => p.asOf) ? { pts: r1(gets.reduce((a, p) => a + (p.asOf ? p.asOf.pts : 0), 0)), gp: gets.reduce((a, p) => a + (p.asOf ? p.asOf.gp : 0), 0) } : null
     };
   });
