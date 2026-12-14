@@ -118,6 +118,26 @@ h2::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border:
 .panel { background: var(--board); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; }
 .recap p { margin: 0; max-width: 66ch; }
 .recap { display: grid; gap: 12px; }
+/* Mid-season All-Star lineup card, placed inside the recap with a "[[allstars]]" line (the user, 2026-12-14) */
+.asc { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--board); max-width: 680px; }
+.asc-top { background: var(--ink); color: var(--board); padding: 10px 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.asc-top b { font: 800 15px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.asc-top span { font-size: 12px; opacity: .8; }
+.asc-body { padding: 10px 12px 12px; display: grid; gap: 10px; }
+.asc-grp { display: grid; gap: 6px; }
+.asc-lbl { font: 700 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px dashed var(--line); padding-bottom: 3px; }
+.asc-row { display: grid; grid-template-columns: 28px repeat(var(--n), minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+.asc-no { font: 800 13px var(--mono); color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.asc-p { display: flex; gap: 8px; align-items: center; background: var(--chip); border-radius: 10px; padding: 6px 8px; min-width: 0; }
+.asc-hs { position: relative; flex: none; width: 40px; height: 40px; }
+.asc-hs .face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--board); display: flex; align-items: center; justify-content: center; font-weight: 800; }
+.asc-hs .tlogo { position: absolute; right: -4px; bottom: -3px; width: 18px; height: 18px; }
+.asc-t { min-width: 0; line-height: 1.2; }
+.asc-n { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.asc-s { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.asc-s .num { color: var(--ink); font-weight: 700; }
+.asc-slot { font: 700 10px var(--mono); color: var(--muted); }
+@media (max-width: 560px) { .asc-row { grid-template-columns: 22px repeat(var(--n), minmax(0, 1fr)); } .asc-hs, .asc-hs .face { width: 30px; height: 30px; } .asc-n { font-size: 12px; } }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .mgr { font-weight: 600; }
 .muted { color: var(--muted); }
@@ -726,6 +746,9 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
 .tx-bar i span { white-space: pre; }
 /* narrow segments (phones, small shares): drop the percentage, then the number */
 @container (max-width: 104px) { .tx-bar .pct { display: none; } }
+/* dark mode: the bar colors are light enough that white numbers are hard to read (the user, 2026-12-14) */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tx-bar i { color: #000; } }
+:root[data-theme="dark"] .tx-bar i { color: #000; }
 @container (max-width: 34px) { .tx-bar .n { display: none; } }
 .tx-card { position: relative; overflow: hidden; background: var(--board); border: 6px solid var(--ink); border-radius: 44px; padding: 32px 36px 26px; }
 .tx-card .rinkbg { position: absolute; inset: 0; pointer-events: none; }
@@ -823,6 +846,9 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
 </main>
 
 <script>
+// Trade lists: forwards first, then defense, then goalies, each side on its own (the user, 2026-12-14). Stable, so ties keep their order.
+const posRank = p => { const q = String(p.pos || "").split(/[\/,]/).filter(Boolean); return !q.length ? 0 : q.every(x => x === "G") ? 2 : q.every(x => x === "D") ? 1 : 0; };
+const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
 (function () {
   const EMO = { W: [[10, "😍💦"], [6, "🥵"], [3, "🔥"]], L: [[10, "😵💀"], [6, "🥶"], [3, "❄️"]] };
   const emoji = (k, n) => (EMO[k].find(([min]) => n >= min) || [0, ""])[1];
@@ -928,6 +954,29 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     const team = m => s.teams && s.teams[m];
     const label = w.days && w.days !== 7 ? "last " + w.days + " days" : "last 7 days";
 
+    // Mid-season All-Star team as a lineup card: forward lines (LW C RW), D pairs, goalies. Each player: headshot, team logo,
+    // season fantasy points and the fantasy team they are on now.
+    const allStarCard = a => {
+      const sp = p => {
+        const last = p.name.slice(p.name.indexOf(" ") + 1);
+        return h("div", { class: "asc-p" },
+          h("div", { class: "asc-hs" },
+            p.pid ? h("img", { class: "face", src: "players/" + p.pid + ".png", alt: "", loading: "lazy", onerror: e => e.target.replaceWith(h("div", { class: "face" }, last.charAt(0))) }) : h("div", { class: "face" }, last.charAt(0)),
+            p.nhl ? h("img", { class: "tlogo tl-light", src: "teams/" + p.nhl + "_light.svg", alt: p.nhl, loading: "lazy", onerror: e => e.target.remove() }) : null,
+            p.nhl ? h("img", { class: "tlogo tl-dark", src: "teams/" + p.nhl + "_dark.svg", alt: "", loading: "lazy", onerror: e => e.target.remove() }) : null),
+          h("div", { class: "asc-t" },
+            h("div", { class: "asc-n", title: p.name }, p.name),
+            h("div", { class: "asc-s" }, h("span", { class: "num" }, (+p.pts).toFixed(1)), " · " + p.mgr),
+            h("div", { class: "asc-s" }, p.line)));
+      };
+      const row = (no, ps) => h("div", { class: "asc-row", style: "--n:" + ps.length }, h("div", { class: "asc-no" }, no), ps.map(sp));
+      return h("div", { class: "asc" },
+        h("div", { class: "asc-top" }, h("b", null, a.title || "All-Star team"), h("span", null, a.note || "")),
+        h("div", { class: "asc-body" },
+          h("div", { class: "asc-grp" }, h("div", { class: "asc-lbl" }, "Forwards · LW · C · RW"), a.lines.map((l, i) => row(String(i + 1), l))),
+          h("div", { class: "asc-grp" }, h("div", { class: "asc-lbl" }, "Defense pairs"), a.d.map((l, i) => row(String(i + 1), l))),
+          h("div", { class: "asc-grp" }, h("div", { class: "asc-lbl" }, "Goalies · starter · backup"), row("G", a.g))));
+    };
     // Left column: the week (recap, then next week's games)
     const left = [];
     const rec = m => { const r = (w.standings || []).find(x => x.mgr === m); return r ? " (" + r.w + "-" + r.l + "-" + (r.t || 0) + ")" : ""; };
@@ -956,7 +1005,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
       h("ul", { class: "plain games-next results" }, w.matchups.map(g => h("li", null,
         h("span", { class: "res-line" }, side(g.a, g.ap, g.ap > g.bp), h("span", { class: "num res-score" }, fmt(g.ap) + " – " + fmt(g.bp)), side(g.b, g.bp, g.bp > g.ap)))))) : null;
     if ((w.recap && w.recap.length) || upnext || results) left.push(sec("The week", panel(h("div", { class: "weekpanel" },
-      w.recap && w.recap.length ? h("div", { class: "recap" }, w.recap.map(p => h("p", null, p))) : null, results, upnext))));
+      w.recap && w.recap.length ? h("div", { class: "recap" }, w.recap.map(p => p === "[[allstars]]" ? (w.allStars ? allStarCard(w.allStars) : null) : h("p", null, p))) : null, results, upnext))));
     const st = (w.streaks || []).slice().sort((a, b) => (a.kind === b.kind ? b.n - a.n : a.kind === "W" ? -1 : 1));
     const pair = [];
     pair.push(sec("Streaks", panel(st.length ? h("ul", { class: "plain" }, st.map(x => h("li", { class: "streak" },
@@ -1028,7 +1077,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
             sd.gets.some(p => wkPts(p) != null) ? h("span", { class: "tt-wk" }, signed(fmt(sd.gets.reduce((a, p) => a + (wkPts(p) || 0), 0))) + " this week") : null)),
           h("hr", { class: "tt-div" }),
           // Per player: a small table with the running total on top and this week's share under it, so the change is explained
-          sd.gets.map(p => { const st = statsOf(p), wp = wkPts(p), wst = p.statsByWeek && w.week !== 100 && p.statsByWeek[w.week], wgp = p.gpByWeek && p.gpByWeek[w.week];
+          byPos(sd.gets).map(p => { const st = statsOf(p), wp = wkPts(p), wst = p.statsByWeek && w.week !== 100 && p.statsByWeek[w.week], wgp = p.gpByWeek && p.gpByWeek[w.week];
             const cols = st ? statCols("W" in st, [st, wst]) : [], hasGP = gpOf(p) != null;
             return h("div", { class: "tt-p" },
               h("div", { class: "tt-row" }, h("span", null, ...player(p)), p.left && (!w.end || p.left <= w.end) ? h("span", { class: "muted small" }, "until " + day(p.left) + " (" + leftWhy(s.id, p.name, sd.mgr, t.date) + ")") : null),
@@ -2006,7 +2055,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
               postPts(sd) != null ? h("span", { class: "tt-wk" }, "+" + fmt1(postPts(sd)) + " in the " + postType(sd)) : null)),
             standings(sd),
             h("hr", { class: "tt-div" }),
-            sd.gets.map(p => p.statsByWeek || p.regStats
+            byPos(sd.gets).map(p => p.statsByWeek || p.regStats
               ? h("div", { class: "tt-p" }, h("div", { class: "tt-row" }, ttName(p),
                   p.left ? h("span", { class: "muted small" }, "until " + day(p.left) + " (" + leftWhy(t.season, p.name, sd.mgr, t.date) + ")") : p.post && p.post.type === "none" ? h("span", { class: "muted small" }, "no playoff games") : null), statTable(p))
               : h("div", { class: "tt-p" }, ttName(p),
@@ -2019,7 +2068,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
           : t.final ? "No points scored in either team's lineup after the trade" : "Just made: points start counting at the next weekly update")),
         h("div", { class: "tt-sides", style: "grid-template-columns:repeat(" + t.sides.length + ", minmax(0, 1fr))" }, t.sides.map(sd => h("div", { class: "tt-side" },
           h("div", { class: "tt-head" }, h("span", null, h("span", { class: "mgr" }, sd.mgr), h("span", { class: "tt-got" }, " got")), h("span", { class: "tt-total num" }, "0.0")),
-          standings(sd), h("hr", { class: "tt-div" }), sd.gets.map(p => h("div", { class: "tt-p" }, ttName(p))))))));
+          standings(sd), h("hr", { class: "tt-div" }), byPos(sd.gets).map(p => h("div", { class: "tt-p" }, ttName(p))))))));
     }
     // --- the card ---
     const sideEl = (sd, i) => {
@@ -2031,7 +2080,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
         h("div", { class: "tx-mh" }, avatar(sd.mgr, sd.logo, 96, "big"),
           h("div", null, h("div", { class: "tx-mname" }, sd.mgr), sd.team ? h("div", { class: "tx-tname" }, sd.team) : null, h("div", { class: "tx-chips" }, chips))),
         h("div", { class: "tx-gets" }, "Receives"),
-        sd.gets.map(p => {
+        byPos(sd.gets).map(p => {
           const sp = p.name.indexOf(" "), first = sp < 0 ? "" : p.name.slice(0, sp), last = sp < 0 ? p.name : p.name.slice(sp + 1);
           return h("div", { class: "tx-pc" },
             h("div", { class: "tx-hs" },
