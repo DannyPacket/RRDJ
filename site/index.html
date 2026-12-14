@@ -1069,7 +1069,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
         // same header as the Trade history tracker: the managers, the day it was made, the day the players were on their new teams
         h("div", null, h("div", { class: "tt-mgrs" }, [...new Set(t.sides.map(sd => sd.mgr))].join(" ⇄ ")),
           h("div", { class: "muted small" }, "Traded " + day(t.date) + wkOf(t.date) + " · "
-            + (t.countedFrom && t.countedFrom !== t.date ? "Processed " + day(t.countedFrom) + wkOf(t.countedFrom) : "Processed the same day") + " · fantasy points since then")),
+            + (t.countedFrom && t.countedFrom !== t.date ? "Processed " + day(t.countedFrom) + wkOf(t.countedFrom) : "Processed the same day") + (s.tradeTracker && s.tradeTracker.activeOnly ? " · active fantasy points since then (Active lineup weeks only)" : " · fantasy points since then"))),
         h("div", { class: "tx-bar" }, t.sides.map((sd, i) => h("i", { style: "width:" + (Math.max(0, totals[i]) / sum * 100).toFixed(1) + "%;background:" + TCOL[i % 3], title: sd.mgr },
           totals[i] > 0 ? [h("span", { class: "n" }, fmt(totals[i])), h("span", { class: "pct" }, " (" + (totals[i] / sum * 100).toFixed(2) + "%)")] : null))),
         h("div", { class: "tt-sides" }, t.sides.map((sd, i) => h("div", { class: "tt-side" + (i === lead ? " won" : "") },
@@ -2010,8 +2010,10 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
         h("b", { class: "num" }, r ? ord(r.rank) + " · " + r.w + "-" + r.l + (r.t ? "-" + r.t : "") : "–"), h("small", null, lab))),
       h("div", { class: sd.champion ? "gold" : null }, h("b", { class: "num" }, placeText(sd.champion ? 1 : sd.finish) || "–"), h("small", null, "Final standing"))) : null;
     if (t.tracker) {
-      const tot = t.sides.map(sd => sd.total || 0), sum = tot.reduce((a, b) => a + b, 0) || 1;
+      const tot = t.sides.map(sd => sd.total || 0), sum = tot.reduce((a, b) => a + Math.max(0, b), 0) || 1;
       const head = t.tracker.final ? "Final result · " + t.label + " regular season" + (t.sides.some(sd => sd.gets.some(p => p.regStats)) ? " (playoffs shown separately)" : "") : "Season to date · through " + day(t.tracker.through);
+      // what the points are: lineup (Active) weeks only for Yahoo seasons and Fantrax trackers marked activeOnly
+      const basisNote = t.basis === "lineup" ? " · active fantasy points only" : " · all fantasy points since the trade";
       // Fantrax seasons keep each player's stat line week by week: show a small table like the weekly page's tracker,
       // the total since the trade on top and the latest week under it.
       const lw = t.tracker.week, n0 = v => v || 0, sg = v => (+v > 0 ? "+" : "") + v;
@@ -2045,8 +2047,8 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
       const postPts = sd => sd.gets.some(p => p.post && p.post.type !== "none") ? sd.gets.reduce((a, p) => a + (p.post && p.post.pts || 0), 0) : null;
       const postType = sd => sd.gets.some(p => p.post && p.post.type === "Playoffs") ? "playoffs" : "consolation";
       track = panel(h("div", { class: "tx-track" },
-        boxHead(h("span", { class: "muted small" }, head)),
-        h("div", { class: "tx-bar" }, t.sides.map((sd, i) => h("i", { style: "width:" + (tot[i] / sum * 100).toFixed(1) + "%;background:" + TCOL[i % 3], title: sd.mgr }, tot[i] > 0 ? [h("span", { class: "n" }, fmt1(tot[i])), h("span", { class: "pct" }, " (" + (tot[i] / sum * 100).toFixed(2) + "%)")] : null))),
+        boxHead(h("span", { class: "muted small" }, head + basisNote)),
+        h("div", { class: "tx-bar" }, t.sides.map((sd, i) => h("i", { style: "width:" + (Math.max(0, tot[i]) / sum * 100).toFixed(1) + "%;background:" + TCOL[i % 3], title: sd.mgr }, tot[i] > 0 ? [h("span", { class: "n" }, fmt1(tot[i])), h("span", { class: "pct" }, " (" + (tot[i] / sum * 100).toFixed(2) + "%)")] : null))),
         h("div", { class: "tt-sides", style: "grid-template-columns:repeat(" + t.sides.length + ", minmax(0, 1fr))" }, t.sides.map((sd, i) => {
           const lead = t.tracker.leader === sd.mgr;
           return h("div", { class: "tt-side" + (lead ? " won" : "") },

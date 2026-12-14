@@ -316,6 +316,16 @@ window.fxTradeTrackerWeekly = async function (out) {
   const weeks = sched.tableList.slice(0, out.period).map((t, i) => Object.assign({ week: i + 1 }, parseCaptionDates(t.subCaption)));
   const base = fxTradeTracker(out);
   base.byWeek = true;
+  // Active weeks only (the user, 2026-12-14): Fantrax lineups are set per period, so a traded player's week counts only if
+  // he sat in an Active slot (statusId 1) on his new team's roster that period. Bench, IR and weeks before he joined
+  // the roster (a trade takes effect at the next period) add nothing. Totals pts/gp are rebuilt from the counted weeks.
+  base.activeOnly = true;
+  const teamOf = Object.fromEntries(Object.entries(IDS).map(([id, mgr]) => [mgr, id])), rosterCache = {};
+  const activeIn = async (mgr, week, scorerId) => {
+    const k = mgr + '|' + week;
+    if (!rosterCache[k]) { const d = await fx('getTeamRosterInfo', { teamId: teamOf[mgr], period: String(week) }); rosterCache[k] = {}; for (const r of (d.tables || []).flatMap(t => t.rows || [])) if (r.scorer) rosterCache[k][r.scorer.scorerId] = r.statusId; }
+    return rosterCache[k][scorerId] === '1';
+  };
   for (const [ti, t] of out.tradeTracker.entries()) {
     for (const m of t.moves) {
       if (!m.scorerId || m.executed === false) continue;
@@ -325,10 +335,12 @@ window.fxTradeTrackerWeekly = async function (out) {
       for (const w of weeks) {
         const s = t.countedFrom > w.start ? t.countedFrom : w.start, e = until < w.end ? until : w.end;
         if (s > e) continue;
+        if (!(await activeIn(m.to, w.week, m.scorerId))) continue;
         const r = await weekStats(m, s, e);
         if (!r) continue;
         p.byWeek[w.week] = r.pts; p.gpByWeek[w.week] = r.gp; p.statsByWeek[w.week] = r.stats;
       }
+      p.pts = r1(Object.values(p.byWeek).reduce((a, x) => a + x, 0)); p.gp = Object.values(p.gpByWeek).reduce((a, x) => a + x, 0);
     }
   }
   return base;

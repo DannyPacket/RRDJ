@@ -217,7 +217,9 @@ for (const t of all) {
     };
   });
   const totals = sides.map(x => x.total);
-  const scored = tr && s.scoring !== 'categories' && totals.some(v => v);
+  // a tracker that has started counting shows its box even at 0-0 (with Active-only points, both sides can be benched in week one)
+  const started = tr && tr.countedFrom && s.tradeTracker && s.tradeTracker.through && tr.countedFrom <= s.tradeTracker.through;
+  const scored = tr && s.scoring !== 'categories' && (totals.some(v => v) || (s.tradeTracker && s.tradeTracker.activeOnly && started));
   const best = scored ? Math.max(...totals) : null;
   const wkNo = wk ? wk.week : t.week;
   const prevPair = done.filter(d => d.pk === pk).map(d => ({ season: d.season, week: d.week }));
@@ -234,8 +236,10 @@ for (const t of all) {
       leader: totals.filter(v => v === best).length === 1 ? sides[totals.indexOf(best)].mgr : null,
       by: r1(best - Math.min(...totals))
     } : null,
-    // Yahoo seasons: points a player scored in his new team's starting lineup (fantasy playoff weeks only count for teams still playing). Fantrax: every fantasy point since the trade.
-    basis: s.source === 'sheet' ? 'lineup' : 'all',
+    // Yahoo seasons: points a player scored in his new team's starting lineup (fantasy playoff weeks only count for teams still playing).
+    // Fantrax: points in the weeks he sat in an Active slot for his new team (tradeTracker.activeOnly, the user's call 2026-12-14);
+    // older Fantrax trackers without that flag count every fantasy point since the trade.
+    basis: s.source === 'sheet' || (s.tradeTracker && s.tradeTracker.activeOnly) ? 'lineup' : 'all',
     story: stories[t.id] || null
   });
 }
