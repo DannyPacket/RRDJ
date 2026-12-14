@@ -739,6 +739,12 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
 .trade-recs .tr-place b { color: var(--ink); font-weight: 700; margin-right: 2px; }
 @media (max-width: 640px) { .tx-track .tt-sides { grid-template-columns: 1fr !important; } }
 .tx-track .tt-total { font-size: 30px; }
+/* total, the week's change and the all-games total stack in one left-aligned column (the user, 2026-12-14) */
+.tx-track .tt-total { display: flex; flex-direction: column; align-items: flex-start; flex-shrink: 0; }
+.tx-track .tt-total .tt-wk { text-align: left; white-space: nowrap; }
+/* a wide stat table makes the side scroll sideways: keep the name + totals header the width of the visible card, pinned left */
+.tx-track .tt-side { container-type: inline-size; }
+.tx-track .tt-head { position: sticky; left: 0; width: 100cqw; box-sizing: border-box; }
 .tx-track .tt-side.won { border-color: var(--win); box-shadow: inset 0 3px 0 var(--win); }
 .tx-track .tag.won { background: var(--win); color: var(--board); }
 .tx-bar { display: flex; height: 24px; border-radius: 99px; overflow: hidden; background: var(--chip); }
