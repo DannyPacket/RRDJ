@@ -824,8 +824,8 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
 }
 /* weekly export in three columns (the user, 2026-12-14): recap | standings, results, up next | everything else,
    with the standings journey under the first two */
-.export-sheet.x3-sheet { width: 2334px; }
-.export-sheet .x3 { display: grid; grid-template-columns: 560px 510px 1136px; grid-template-areas: "recap side rest" "journey journey rest"; gap: 28px 32px; align-items: start; }
+.export-sheet.x3-sheet { width: 2424px; }
+.export-sheet .x3 { display: grid; grid-template-columns: 560px 600px 1136px; grid-template-areas: "recap side rest" "journey journey rest"; gap: 28px 32px; align-items: start; }
 .export-sheet .x3-recap { grid-area: recap; }
 .export-sheet .x3-side { grid-area: side; display: grid; gap: 24px; }
 .export-sheet .x3-journey { grid-area: journey; }
@@ -3302,7 +3302,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
       await Promise.all([...sheet.querySelectorAll("img")].map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })));
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       const fonts = await loadFontCSS();
-      const opts = { pixelRatio: 2, backgroundColor: getComputedStyle(document.body).backgroundColor, width: sheet.classList.contains("x3-sheet") ? 2334 : 1200 };
+      const opts = { pixelRatio: 2, backgroundColor: getComputedStyle(document.body).backgroundColor, width: sheet.classList.contains("x3-sheet") ? 2424 : 1200 };
       if (fonts) opts.fontEmbedCSS = fonts;
       let blob;
       try { blob = await lib.toBlob(sheet, opts); } catch (e) { blob = null; }
