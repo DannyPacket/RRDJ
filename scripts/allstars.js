@@ -56,7 +56,7 @@ async function statsThrough(sid, to) {
   for (const p of await report('skater', 'realtime', sid, to)) if (out[p.playerId]) Object.assign(out[p.playerId], { hit: p.hits || 0, blk: p.blockedShots || 0 });
   for (const p of await report('skater', 'faceoffwins', sid, to)) if (out[p.playerId]) out[p.playerId].fow = p.totalFaceoffWins || 0;
   for (const p of await report('goalie', 'summary', sid, to)) out[p.playerId] = {
-    name: p.goalieFullName, pos: 'G', gp: p.gamesPlayed, w: p.wins, otl: p.otLosses, ga: p.goalsAgainst, sv: p.saves, so: p.shutouts };
+    name: p.goalieFullName, pos: 'G', gp: p.gamesPlayed, w: p.wins, otl: p.otLosses, ga: p.goalsAgainst, sv: p.saves, so: p.shutouts, g: p.goals || 0, a: p.assists || 0 };
   return out;
 }
 // the same formula as draft_build.js
@@ -115,14 +115,16 @@ function bestForwards(fw) {
   return [0, 1, 2].map(i => [lw[i], c[i], rw[i]]);
 }
 const NHLPOS = { C: 'C', L: 'LW', R: 'RW', D: 'D', G: 'G' };
-// The card's two stat lines (the user, 2026-12-14). Skaters: "GP · G · A", then the three other categories that earned
+// The card's two stat lines (the user, 2026-12-14). Skaters: "GP · G · A · P", then the three other categories that earned
 // him the most fantasy points under that season's scoring (+/-, hits, blocks, FOW, PPP, SHP, PIM, GWG; unscored ones
-// skipped). Goalies: "GP · W · OTL · SO" (OTL counts shootout losses), then "SV · GA · SV%".
+// skipped). Goalies: "GP · W · OTL · SO" (OTL counts shootout losses), then "SV · GA · SV%" plus G and A when he has any.
 // p = NHL.com totals as nhl_season_stats.js stores them; S = the season's scoring from drafts/scoring.json.
 function statLines(p, S) {
   if (p.pos === 'G') {
     const pct = p.sv + p.ga ? (p.sv / (p.sv + p.ga)).toFixed(3).replace(/^0/, '') : '-';
-    return { line: `${p.gp} GP · ${p.w} W · ${p.otl || 0} OTL · ${p.so} SO`, line2: `${p.sv} SV · ${p.ga} GA · ${pct} SV%` };
+    // goalie goals and assists only when he has any
+    const ga2 = [p.g ? p.g + ' G' : '', p.a ? p.a + ' A' : ''].filter(Boolean);
+    return { line: `${p.gp} GP · ${p.w} W · ${p.otl || 0} OTL · ${p.so} SO`, line2: [`${p.sv} SV`, `${p.ga} GA`, `${pct} SV%`, ...ga2].join(' · ') };
   }
   const ppa = (p.ppp || 0) - (p.ppg || 0), sha = (p.shp || 0) - (p.shg || 0);
   const cats = [
@@ -135,7 +137,7 @@ function statLines(p, S) {
     ['PIM', p.pim || 0, (S.pim || 0) * (p.pim || 0)],
     ['GWG', p.gwg || 0, (S.gwg || 0) * (p.gwg || 0)]
   ].filter(c => c[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 3);
-  return { line: `${p.gp} GP · ${p.g} G · ${p.a} A`, line2: cats.map(c => (c[3] != null ? c[3] : c[1]) + ' ' + c[0]).join(' · ') };
+  return { line: `${p.gp} GP · ${p.g} G · ${p.a} A · ${p.g + p.a} P`, line2: cats.map(c => (c[3] != null ? c[3] : c[1]) + ' ' + c[0]).join(' · ') };
 }
 
 module.exports = { statLines };
