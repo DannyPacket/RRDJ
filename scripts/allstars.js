@@ -133,7 +133,7 @@ const NHLPOS = { C: 'C', L: 'LW', R: 'RW', D: 'D', G: 'G' };
       const fw = all.filter(p => p.pos !== 'D' && p.pos !== 'G' && p.elig.length), d = all.filter(p => p.pos === 'D').slice(0, 4), g = all.filter(p => p.pos === 'G').slice(0, 2);
       const lines = bestForwards(fw);
       const card = async p => ({ name: p.name, nhl: await teamAt(p.pid, sid, to), pid: p.pid, pts: p.pts, mgr: p.mgr || 'Free agent',
-        line: p.pos === 'G' ? `${p.w} W · ${p.sv} SV · ${p.gp} GP` : `${p.g} G · ${p.a} A · ${p.gp} GP` });
+        line: p.pos === 'G' ? `${p.w} W · ${p.so} SO · ${p.sv} SV · ${p.gp} GP` : `${p.g} G · ${p.a} A · ${p.gp} GP` });
       const A = {
         title: kind === 'mid' ? 'Mid-season All-Stars' : 'Regular-season All-Stars',
         note: 'Season fantasy points through week ' + wk + ' · fantasy team at the time',
