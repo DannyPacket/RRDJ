@@ -3274,9 +3274,18 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
         const ups = [...weekSec.querySelectorAll(".upnext")];
         const journey = byH2("Standings journey"), streaks = body.querySelector(".pair"), players = byH2("Top & bottom"), mv = body.querySelector(".cols.mv");
         const foot = body.querySelector(":scope > footer");
+        // a report card (mid-season / end of regular season) moves out of the recap into column 2, under results & up next:
+        // everything in the recap before "Now, the week." (the opener, the All-Star card, its notes, the trends)
+        let report = null;
+        const rc = weekSec.querySelector(".recap"), kids = rc ? [...rc.children] : [], cut = kids.findIndex(p => p.tagName === "P" && /^Now, the week\. /.test(p.textContent));
+        if (cut > 0 && kids.slice(0, cut).some(k => k.classList.contains("asc"))) {
+          const part = kids.slice(0, cut);
+          kids[cut].textContent = kids[cut].textContent.replace(/^Now, the week\. /, "");
+          report = h("section", null, h("h2", null, w.allStars && /^Mid/.test(w.allStars.title || "") ? "Mid-season report" : "Regular-season report"), h("div", { class: "panel" }, h("div", { class: "recap" }, part)));
+        }
         body.replaceChildren(h("div", { class: "x3" },
           h("div", { class: "x3-recap" }, weekSec),
-          h("div", { class: "x3-side" }, standSec, ups.length ? h("section", null, h("h2", null, "Results & up next"), h("div", { class: "panel" }, ups)) : null),
+          h("div", { class: "x3-side" }, standSec, ups.length ? h("section", null, h("h2", null, "Results & up next"), h("div", { class: "panel" }, ups)) : null, report),
           journey ? h("div", { class: "x3-journey" }, journey) : null,
           h("div", { class: "x3-rest" }, [streaks, players, mv].filter(Boolean))), foot || "");
       }
