@@ -128,13 +128,13 @@ h2::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border:
 .asc-lbl { font: 700 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-bottom: 1px dashed var(--line); padding-bottom: 3px; }
 .asc-row { display: grid; grid-template-columns: 28px repeat(var(--n), minmax(0, 1fr)); gap: 6px; align-items: stretch; }
 .asc-no { font: 800 13px var(--mono); color: var(--muted); display: flex; align-items: center; justify-content: center; }
-.asc-p { display: flex; gap: 8px; align-items: center; background: var(--chip); border-radius: 10px; padding: 6px 8px; min-width: 0; }
+.asc-p { display: flex; gap: 6px; align-items: center; background: var(--chip); border-radius: 10px; padding: 6px 7px; min-width: 0; }
 .asc-hs { position: relative; flex: none; width: 40px; height: 40px; }
 .asc-hs .face { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--board); display: flex; align-items: center; justify-content: center; font-weight: 800; }
 .asc-hs .tlogo { position: absolute; right: -4px; bottom: -3px; width: 18px; height: 18px; }
 .asc-t { min-width: 0; line-height: 1.2; }
 .asc-n { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.asc-s { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.asc-s { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* the second stat line wraps rather than cutting off when the card is narrow (phones, the site column) */
 .asc-s.asc-s2 { white-space: normal; overflow: visible; text-overflow: clip; }
 /* narrow card (phones): one player per row, the line number spanning the line's players */
@@ -980,6 +980,8 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
 
     // Mid-season All-Star team as a lineup card: forward lines (LW C RW), D pairs, goalies. Each player: headshot, team logo,
     // season fantasy points and the fantasy team they are on now.
+    // stat lines: thin spaces around the dots, and each stat's number and label kept together
+    const statTxt = t => t.split(" · ").map(x => x.replace(/ /g, "\u00a0")).join("\u2009·\u2009");
     const allStarCard = a => {
       const sp = p => {
         const last = p.name.slice(p.name.indexOf(" ") + 1);
@@ -991,8 +993,8 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
           h("div", { class: "asc-t" },
             h("div", { class: "asc-n", title: p.name }, p.name),
             h("div", { class: "asc-s" }, h("span", { class: "num" }, (+p.pts).toFixed(1)), " · " + p.mgr),
-            h("div", { class: "asc-s" }, p.line),
-            p.line2 ? h("div", { class: "asc-s asc-s2" }, p.line2.split(" · ").map(x => x.replace(/ /g, " ")).join(" · ")) : null));
+            h("div", { class: "asc-s" }, statTxt(p.line)),
+            p.line2 ? h("div", { class: "asc-s asc-s2" }, statTxt(p.line2)) : null));
       };
       const row = (no, ps) => h("div", { class: "asc-row", style: "--n:" + ps.length }, h("div", { class: "asc-no" }, no), ps.map(sp));
       return h("div", { class: "asc" },

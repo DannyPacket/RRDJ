@@ -115,14 +115,14 @@ function bestForwards(fw) {
   return [0, 1, 2].map(i => [lw[i], c[i], rw[i]]);
 }
 const NHLPOS = { C: 'C', L: 'LW', R: 'RW', D: 'D', G: 'G' };
-// The card's two stat lines (the user, 2026-12-14). Skaters: "G · A · GP", then the three other categories that earned
+// The card's two stat lines (the user, 2026-12-14). Skaters: "GP · G · A", then the three other categories that earned
 // him the most fantasy points under that season's scoring (+/-, hits, blocks, FOW, PPP, SHP, PIM, GWG; unscored ones
-// skipped). Goalies: "W · OTL · SO · GP" (OTL counts shootout losses), then "SV · GA · SV%".
+// skipped). Goalies: "GP · W · OTL · SO" (OTL counts shootout losses), then "SV · GA · SV%".
 // p = NHL.com totals as nhl_season_stats.js stores them; S = the season's scoring from drafts/scoring.json.
 function statLines(p, S) {
   if (p.pos === 'G') {
     const pct = p.sv + p.ga ? (p.sv / (p.sv + p.ga)).toFixed(3).replace(/^0/, '') : '-';
-    return { line: `${p.w} W · ${p.otl || 0} OTL · ${p.so} SO · ${p.gp} GP`, line2: `${p.sv} SV · ${p.ga} GA · ${pct} SV%` };
+    return { line: `${p.gp} GP · ${p.w} W · ${p.otl || 0} OTL · ${p.so} SO`, line2: `${p.sv} SV · ${p.ga} GA · ${pct} SV%` };
   }
   const ppa = (p.ppp || 0) - (p.ppg || 0), sha = (p.shp || 0) - (p.shg || 0);
   const cats = [
@@ -135,7 +135,7 @@ function statLines(p, S) {
     ['PIM', p.pim || 0, (S.pim || 0) * (p.pim || 0)],
     ['GWG', p.gwg || 0, (S.gwg || 0) * (p.gwg || 0)]
   ].filter(c => c[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 3);
-  return { line: `${p.g} G · ${p.a} A · ${p.gp} GP`, line2: cats.map(c => (c[3] != null ? c[3] : c[1]) + ' ' + c[0]).join(' · ') };
+  return { line: `${p.gp} GP · ${p.g} G · ${p.a} A`, line2: cats.map(c => (c[3] != null ? c[3] : c[1]) + ' ' + c[0]).join(' · ') };
 }
 
 module.exports = { statLines };
