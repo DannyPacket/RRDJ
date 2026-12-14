@@ -115,8 +115,31 @@ function bestForwards(fw) {
   return [0, 1, 2].map(i => [lw[i], c[i], rw[i]]);
 }
 const NHLPOS = { C: 'C', L: 'LW', R: 'RW', D: 'D', G: 'G' };
+// The card's two stat lines (the user, 2026-12-14). Skaters: "G · A · GP", then the three other categories that earned
+// him the most fantasy points under that season's scoring (+/-, hits, blocks, FOW, PPP, SHP, PIM, GWG; unscored ones
+// skipped). Goalies: "W · OTL · SO · GP" (OTL counts shootout losses), then "SV · GA · SV%".
+// p = NHL.com totals as nhl_season_stats.js stores them; S = the season's scoring from drafts/scoring.json.
+function statLines(p, S) {
+  if (p.pos === 'G') {
+    const pct = p.sv + p.ga ? (p.sv / (p.sv + p.ga)).toFixed(3).replace(/^0/, '') : '-';
+    return { line: `${p.w} W · ${p.otl || 0} OTL · ${p.so} SO · ${p.gp} GP`, line2: `${p.sv} SV · ${p.ga} GA · ${pct} SV%` };
+  }
+  const ppa = (p.ppp || 0) - (p.ppg || 0), sha = (p.shp || 0) - (p.shg || 0);
+  const cats = [
+    ['+/-', p.pm, (S.pm || 0) * p.pm, (p.pm > 0 ? '+' : '') + p.pm],
+    ['HIT', p.hit || 0, (S.hit || 0) * (p.hit || 0)],
+    ['BLK', p.blk || 0, (S.blk || 0) * (p.blk || 0)],
+    ['FOW', p.fow || 0, (S.fow || 0) * (p.fow || 0)],
+    ['PPP', p.ppp || 0, (S.ppg || 0) * (p.ppg || 0) + (S.ppa || 0) * ppa, null, S.ppg || S.ppa],
+    ['SHP', p.shp || 0, (S.shg || 0) * (p.shg || 0) + (S.sha || 0) * sha, null, S.shg || S.sha],
+    ['PIM', p.pim || 0, (S.pim || 0) * (p.pim || 0)],
+    ['GWG', p.gwg || 0, (S.gwg || 0) * (p.gwg || 0)]
+  ].filter(c => c[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 3);
+  return { line: `${p.g} G · ${p.a} A · ${p.gp} GP`, line2: cats.map(c => (c[3] != null ? c[3] : c[1]) + ' ' + c[0]).join(' · ') };
+}
 
-(async () => {
+module.exports = { statLines };
+if (require.main === module) (async () => {
   for (const s of R.seasons) {
     if (s.source !== 'sheet' || s.scoring === 'categories' || !scoring[s.id.slice(0, 4)] || !drafts.seasons.some(x => x.id === s.id)) continue;
     const S = scoring[s.id.slice(0, 4)], sid = s.id.slice(0, 4) + (+s.id.slice(0, 4) + 1);
@@ -133,7 +156,7 @@ const NHLPOS = { C: 'C', L: 'LW', R: 'RW', D: 'D', G: 'G' };
       const fw = all.filter(p => p.pos !== 'D' && p.pos !== 'G' && p.elig.length), d = all.filter(p => p.pos === 'D').slice(0, 4), g = all.filter(p => p.pos === 'G').slice(0, 2);
       const lines = bestForwards(fw);
       const card = async p => ({ name: p.name, nhl: await teamAt(p.pid, sid, to), pid: p.pid, pts: p.pts, mgr: p.mgr || 'Free agent',
-        line: p.pos === 'G' ? `${p.w} W · ${p.so} SO · ${p.sv} SV · ${p.gp} GP` : `${p.g} G · ${p.a} A · ${p.gp} GP` });
+        ...statLines(p, S) });
       const A = {
         title: kind === 'mid' ? 'Mid-season All-Stars' : 'Regular-season All-Stars',
         note: 'Season fantasy points through week ' + wk + ' · fantasy team at the time',

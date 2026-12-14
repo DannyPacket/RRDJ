@@ -135,9 +135,18 @@ h2::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border:
 .asc-t { min-width: 0; line-height: 1.2; }
 .asc-n { font-weight: 700; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .asc-s { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the second stat line wraps rather than cutting off when the card is narrow (phones, the site column) */
+.asc-s.asc-s2 { white-space: normal; overflow: visible; text-overflow: clip; }
+/* narrow card (phones): one player per row, the line number spanning the line's players */
+.asc { container-type: inline-size; }
+@container (max-width: 520px) {
+  .asc .asc-row { grid-template-columns: 22px minmax(0, 1fr); }
+  .asc-row > .asc-p { grid-column: 2; }
+  .asc-row > .asc-no { grid-row: span var(--n); }
+}
 .asc-s .num { color: var(--ink); font-weight: 700; }
 .asc-slot { font: 700 10px var(--mono); color: var(--muted); }
-@media (max-width: 560px) { .asc-row { grid-template-columns: 22px repeat(var(--n), minmax(0, 1fr)); } .asc-hs, .asc-hs .face { width: 30px; height: 30px; } .asc-n { font-size: 12px; } }
+@media (max-width: 560px) { .asc-hs, .asc-hs .face { width: 30px; height: 30px; } .asc-n { font-size: 12px; } }
 .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .mgr { font-weight: 600; }
 .muted { color: var(--muted); }
@@ -982,7 +991,8 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
           h("div", { class: "asc-t" },
             h("div", { class: "asc-n", title: p.name }, p.name),
             h("div", { class: "asc-s" }, h("span", { class: "num" }, (+p.pts).toFixed(1)), " · " + p.mgr),
-            h("div", { class: "asc-s" }, p.line)));
+            h("div", { class: "asc-s" }, p.line),
+            p.line2 ? h("div", { class: "asc-s asc-s2" }, p.line2.split(" · ").map(x => x.replace(/ /g, " ")).join(" · ")) : null));
       };
       const row = (no, ps) => h("div", { class: "asc-row", style: "--n:" + ps.length }, h("div", { class: "asc-no" }, no), ps.map(sp));
       return h("div", { class: "asc" },
