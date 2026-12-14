@@ -822,6 +822,15 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
   .tx-sbody { grid-template-columns: 1fr !important; }
   .tx-mh .logo.big { width: 72px; height: 72px; } .tx-mname { font-size: 38px; }
 }
+/* weekly export in three columns (the user, 2026-12-14): recap | standings, results, up next | everything else,
+   with the standings journey under the first two */
+.export-sheet.x3-sheet { width: 2334px; }
+.export-sheet .x3 { display: grid; grid-template-columns: 560px 510px 1136px; grid-template-areas: "recap side rest" "journey journey rest"; gap: 28px 32px; align-items: start; }
+.export-sheet .x3-recap { grid-area: recap; }
+.export-sheet .x3-side { grid-area: side; display: grid; gap: 24px; }
+.export-sheet .x3-journey { grid-area: journey; }
+.export-sheet .x3-rest { grid-area: rest; display: grid; gap: 24px; }
+.export-sheet .x3-side .upnext { margin: 0; }
 .export-sheet.tx-sheet { width: 1080px; padding: 0; background: var(--ice); }
 </style>
 </head>
@@ -3257,7 +3266,21 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
       body.removeAttribute("id");
       body.className = "export-body";
       body.querySelectorAll("img").forEach(i => i.removeAttribute("loading"));
-      const sheet = h("div", { class: "export-sheet" },
+      // three columns for a weekly page; the Final page (no recap/standings pair) keeps the single-column layout
+      const byH2 = t => [...body.querySelectorAll("section")].find(x => { const h2 = x.querySelector(":scope > h2"); return h2 && h2.textContent.trim().startsWith(t); }) || null;
+      const top = body.querySelector(".cols.top"), weekSec = top && byH2("The week"), standSec = top && byH2("Standings");
+      const wide = !!(weekSec && standSec && w.week !== 100);
+      if (wide) {
+        const ups = [...weekSec.querySelectorAll(".upnext")];
+        const journey = byH2("Standings journey"), streaks = body.querySelector(".pair"), players = byH2("Top & bottom"), mv = body.querySelector(".cols.mv");
+        const foot = body.querySelector(":scope > footer");
+        body.replaceChildren(h("div", { class: "x3" },
+          h("div", { class: "x3-recap" }, weekSec),
+          h("div", { class: "x3-side" }, standSec, ups.length ? h("section", null, h("h2", null, "Results & up next"), h("div", { class: "panel" }, ups)) : null),
+          journey ? h("div", { class: "x3-journey" }, journey) : null,
+          h("div", { class: "x3-rest" }, [streaks, players, mv].filter(Boolean))), foot || "");
+      }
+      const sheet = h("div", { class: "export-sheet" + (wide ? " x3-sheet" : "") },
         h("div", { class: "export-head" },
           h("div", { class: "eyebrow" }, $("season-eyebrow").textContent),
           h("div", { class: "export-title" }, DATA.league || "Rene Rancourt's Day Job"),
@@ -3270,7 +3293,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
       await Promise.all([...sheet.querySelectorAll("img")].map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })));
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       const fonts = await loadFontCSS();
-      const opts = { pixelRatio: 2, backgroundColor: getComputedStyle(document.body).backgroundColor, width: 1200 };
+      const opts = { pixelRatio: 2, backgroundColor: getComputedStyle(document.body).backgroundColor, width: sheet.classList.contains("x3-sheet") ? 2334 : 1200 };
       if (fonts) opts.fontEmbedCSS = fonts;
       let blob;
       try { blob = await lib.toBlob(sheet, opts); } catch (e) { blob = null; }
