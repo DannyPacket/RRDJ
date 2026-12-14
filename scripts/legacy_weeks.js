@@ -717,3 +717,5 @@ for (const [id, S] of Object.entries(bySeason)) {
 r.seasons = r.seasons.filter(s => s.source !== 'sheet').concat(seasonsOut).sort((a, b) => (a.id < b.id ? -1 : 1));
 fs.writeFileSync(reportsFile, JSON.stringify(r, null, 1));
 console.log('seasons', r.seasons.map(s => s.id + (s.source === 'sheet' ? ' (sheet, ' + s.weeks.length + ' entries)' : '')).join(', '));
+// The rebuild above drops the past seasons' All-Star cards (mid-season + end of regular season): put them back (allstars.js, cached NHL stats)
+if (fs.existsSync(require('path').join(require('path').dirname(reportsFile), 'drafts.json'))) require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, 'allstars.js'), require('path').dirname(reportsFile)], { stdio: 'inherit' });

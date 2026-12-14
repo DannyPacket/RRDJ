@@ -31,6 +31,16 @@ async function findId(p, group) {
 (async () => {
   let found = 0, missing = [];
   for (const s of r.seasons) for (const w of s.weeks) {
+    // All-Star cards (allStars.lines/d/g) need headshots too
+    if (w.allStars) for (const p of [...w.allStars.lines.flat(), ...w.allStars.d.flat(), ...w.allStars.g]) {
+      if (p.nhl) for (const v of ['light', 'dark']) await save(`https://assets.nhle.com/logos/nhl/svg/${p.nhl}_${v}.svg`, path.join(dir, 'teams', `${p.nhl}_${v}.svg`));
+      const shot = path.join(dir, 'players', p.pid + '.png');
+      if (p.pid && !fs.existsSync(shot)) {
+        const land = await fetch(`https://api-web.nhle.com/v1/player/${p.pid}/landing`).then(x => x.json()).catch(() => null);
+        const mug = p.nhl && /^\d{4}-\d{2}$/.test(s.id) ? `https://assets.nhle.com/mugs/nhl/${s.id.slice(0, 4)}${+s.id.slice(0, 4) + 1}/${p.nhl}/${p.pid}.png` : null;
+        if (!((mug && await save(mug, shot)) || (land && land.headshot && await save(land.headshot, shot)))) missing.push(p.name + ' (All-Star, no headshot)');
+      }
+    }
     if (!w.players) continue;
     // players.active = the same cards counting Active lineup slots only (the site's Active toggle, 2026-11-18)
     const lists = ['high', 'low', 'faHigh'].map(k => w.players[k]);
