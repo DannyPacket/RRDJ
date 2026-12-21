@@ -459,8 +459,13 @@ table.br-table .seedn { color: var(--muted); font: 600 11px var(--mono); }
 .home-filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 12px; }
 .home-filters .pick-row { margin: 0; }
 .home-filters [hidden] { display: none; }
-@media (min-width: 900px) { .cols.home-cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } }
+@media (min-width: 900px) { .cols.home-cols { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); } }
+table.home-sched { table-layout: fixed; }
 table.home-sched td { padding: 6px; }
+table.home-sched td.col-h2h, table.home-sched .res { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.home-sched .vs > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hs-note { display: block; white-space: nowrap; font: 600 10px var(--mono); letter-spacing: 0; text-transform: uppercase; color: #D9A514; margin-top: 2px; }
+table.home-sched .hs-star { margin: 0 4px 0 0; }
 .wkbtn { font: 600 12px var(--mono); background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); padding: 2px 7px; cursor: pointer; }
 .wkbtn:hover { border-color: var(--red); }
 table.home-sched tr.now td { background: color-mix(in srgb, var(--red) 9%, transparent); }
@@ -469,7 +474,7 @@ table.home-sched .won { font-weight: 700; color: var(--ink); }
 table.home-sched .vs { display: flex; align-items: center; gap: 8px; }
 table.home-sched .vs .logo { flex-shrink: 0; }
 .h2h-sm { display: none; font-size: 12px; margin-top: 3px; }
-@media (max-width: 600px) { table.home-sched .col-h2h { display: none; } .h2h-sm { display: block; } table.home-sched .vs .muted { display: none; } }
+@media (max-width: 600px) { table.home-sched { table-layout: auto; } table.home-sched .col-h2h { display: none; } .h2h-sm { display: block; } table.home-sched .vs .muted { display: none; } }
 .tabs button { font: 700 15px var(--display); letter-spacing: .06em; text-transform: uppercase; padding: 8px 14px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); cursor: pointer; }
 .tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--red); }
 .picker[hidden] { display: none; }
@@ -1433,15 +1438,21 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     const logo = m => avatar(m, s.logos && s.logos[m], 22);
     const who = m => h("span", { class: "vs" }, logo(m), h("span", null, h("span", { class: "mgr" }, m), " ", h("span", { class: "muted small" }, "(" + (recNow[m] || "0-0") + ")")));
     const status = wk => wk <= lastPlayed ? null : wk === nowWk ? "This week" : "Upcoming";
+    // the week's high score (ties count for both), from the season's high-score tally
+    const hsSet = new Set((w.highScoreTally || []).flatMap(t => t.entries.flatMap(e => e.weeks.map(k => e.mgr + "|" + k))));
+    const isHs = (m, wk) => hsSet.has(m + "|" + wk);
+    const star = () => h("span", { class: "hs-star", title: "High score of the week" }, "★");
+    // fixed column widths, so the table doesn't shift between weeks or managers
+    const cols = ws => h("colgroup", null, ws.map(x => h("col", x ? { style: "width:" + x } : null)));
     const body = h("div");
     const draw = () => {
       if (homeMgr === "all") {
         const st = status(homeWk);
-        body.replaceChildren(h("div", { class: "tablewrap" }, h("table", { class: "home-sched" },
+        body.replaceChildren(h("div", { class: "tablewrap" }, h("table", { class: "home-sched" }, cols([null, "92px", "130px"]),
           h("thead", null, h("tr", null, h("th", null, "Matchup"), h("th", { class: "r" }, st ? "" : "Score"), h("th", { class: "col-h2h" }, "All-time"))),
           h("tbody", null, gamesOf(homeWk).map(([a, b, g]) => h("tr", null,
             h("td", null, h("div", { style: "display:grid;gap:4px" }, who(a), who(b)), h("div", { class: "h2h-sm muted" }, h2hTxt(a, b))),
-            h("td", { class: "r res" }, g ? h("div", { style: "display:grid;gap:4px" }, h("span", { class: g.ap > g.bp ? "won" : "muted" }, fmt(g.ap)), h("span", { class: g.bp > g.ap ? "won" : "muted" }, fmt(g.bp))) : h("span", { class: "muted small" }, st)),
+            h("td", { class: "r res" }, g ? h("div", { style: "display:grid;gap:4px" }, h("span", { class: g.ap > g.bp ? "won" : "muted" }, isHs(g.a, homeWk) ? star() : null, fmt(g.ap)), h("span", { class: g.bp > g.ap ? "won" : "muted" }, isHs(g.b, homeWk) ? star() : null, fmt(g.bp))) : h("span", { class: "muted small" }, st)),
             h("td", { class: "muted small col-h2h" }, h2hTxt(a, b))))))),
           ...(lastPlayed >= homeWk ? [h("div", { class: "muted small", style: "margin-top:8px" }, h("button", { type: "button", class: "wkbtn linklike", onclick: () => pick(s.id, homeWk, true) }, "Open the week " + homeWk + " report ›"))] : []));
       } else {
@@ -1452,12 +1463,13 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
           const [a, b, g] = gm, opp = a === me ? b : a, st = status(wk);
           let res = h("span", { class: "muted small" }, st);
           if (g) { const mine = g.a === me ? g.ap : g.bp, theirs = g.a === me ? g.bp : g.ap, r = mine > theirs ? "W" : mine < theirs ? "L" : "T";
-            res = h("span", { class: "res" }, h("span", { class: r === "W" ? "st-W" : r === "L" ? "st-L" : "" }, r), " " + fmt(mine) + " – " + fmt(theirs)); }
+            res = [h("span", { class: "res" }, h("span", { class: r === "W" ? "st-W" : r === "L" ? "st-L" : "" }, r), " " + fmt(mine) + " – " + fmt(theirs)),
+              isHs(me, wk) ? h("span", { class: "hs-note" }, "★ High score") : isHs(opp, wk) ? h("span", { class: "hs-note", style: "opacity:.7", title: opp + " had the week's high score" }, "★ Opp. high score") : null]; }
           rows.push(h("tr", { class: wk === nowWk ? "now" : "" },
             h("td", null, wk <= lastPlayed ? h("button", { type: "button", class: "wkbtn", title: "Open the week " + wk + " report", onclick: () => pick(s.id, wk, true) }, wk) : h("span", { class: "num muted", style: "padding-left:8px" }, wk)),
             h("td", null, who(opp), h("div", { class: "h2h-sm muted" }, h2hTxt(me, opp))), h("td", null, res), h("td", { class: "muted small col-h2h" }, h2hTxt(me, opp))));
         }
-        body.replaceChildren(h("div", { class: "tablewrap" }, h("table", { class: "home-sched" },
+        body.replaceChildren(h("div", { class: "tablewrap" }, h("table", { class: "home-sched" }, cols(["40px", null, "126px", "130px"]),
           h("thead", null, h("tr", null, h("th", null, "Wk"), h("th", null, "Opponent"), h("th", null, "Result"), h("th", { class: "col-h2h" }, "All-time"))), h("tbody", null, rows))));
       }
     };
@@ -1471,7 +1483,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     wkSel.addEventListener("change", () => { homeWk = +wkSel.value; draw(); });
     const filters = h("div", { class: "home-filters" }, h("div", { class: "pick-row" }, h("label", { for: "home-mgr" }, "Manager"), withArrows("Manager", mgrSel, false)), wkRow);
     draw();
-    const matchups = sec("Matchups", panel(filters, body, h("div", { class: "muted small", style: "margin-top:10px" }, "Records are as of week " + w.week + ". Head-to-head is the all-time series: every regular-season game since 2013-14. Click a week number to open that week's report.")));
+    const matchups = sec("Matchups", panel(filters, body, h("div", { class: "muted small", style: "margin-top:10px" }, "★ = that week's high score. Records are as of week " + w.week + ". Head-to-head is the all-time series: every regular-season game since 2013-14. Click a week number to open that week's report.")));
     $("content").replaceChildren(
       tileBox,
       h("h2", { class: "home-season" }, s.label + " season" + (w.week === 100 ? " · final" : " · through week " + w.week)),
