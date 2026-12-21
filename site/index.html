@@ -456,23 +456,21 @@ table.br-table .seedn { color: var(--muted); font: 600 11px var(--mono); }
 .home-tile i { font: 600 11px var(--mono); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--red); }
 @media (max-width: 600px) { .home-tiles { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px; } .home-tile { padding: 10px 11px; gap: 4px; } .home-tile b { font-size: 15px; } .home-tile span { font-size: 12px; line-height: 1.35; } }
 /* Home: the last three champions, the reigning one featured */
-.home-champs { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 34px; }
+.home-champs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 34px; }
 .hchamp { position: relative; text-align: left; font: inherit; color: var(--ink); cursor: pointer; background: var(--board); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-content: start; overflow: hidden; transition: border-color .15s, transform .15s; }
 .hchamp:hover, .hchamp:focus-visible { border-color: #D9A514; transform: translateY(-1px); }
-.hchamp.reign { border-color: #D9A514; box-shadow: inset 0 3px 0 #D9A514; padding: 18px 20px; }
-.hchamp .logo { grid-row: span 4; align-self: start; width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
-.hchamp.reign .logo { width: 76px; height: 76px; }
+.hchamp.reign { border-color: #D9A514; box-shadow: inset 0 3px 0 #D9A514; }
+.hchamp .logo { grid-row: span 3; align-self: start; width: 60px; height: 60px; border-radius: 10px; object-fit: cover; }
 .hchamp .logo.initial { font-size: 22px; }
-.hchamp .yr { font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #D9A514; }
-.hchamp .nm { font: 700 22px var(--display); letter-spacing: .04em; text-transform: uppercase; line-height: 1.05; }
-.hchamp.reign .nm { font-size: 32px; }
+.hchamp .yr { font: 600 10.5px var(--mono); letter-spacing: .03em; white-space: nowrap; text-transform: uppercase; color: #D9A514; }
+.hchamp .nm { font: 700 26px var(--display); letter-spacing: .04em; text-transform: uppercase; line-height: 1.05; }
 .hchamp .tm { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hchamp .ln { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
 .hchamp .ln b { color: var(--ink); font-weight: 600; }
 .hchamp .cup { position: absolute; right: 12px; top: 8px; font-size: 26px; opacity: .9; }
-.hchamp.reign .cup { font-size: 40px; }
-.hchamp { padding-right: 54px; } .hchamp.reign { padding-right: 74px; }
-@media (max-width: 760px) { .home-champs { grid-template-columns: 1fr 1fr; } .hchamp.reign { grid-column: 1 / -1; } }
+.hchamp .yr, .hchamp .nm, .hchamp .tm { padding-right: 36px; }
+.hchamp .ln { grid-column: 1 / -1; margin-top: 8px; }
+@media (max-width: 760px) { .home-champs { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .home-champs { grid-template-columns: 1fr; } }
 .home-season { font: 700 26px var(--display); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 14px; }
 .home-filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 12px; }
@@ -1462,11 +1460,11 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
       const tag = run >= 2 ? (run === 2 ? "Back-to-back champion" : run + " titles in a row") : titleNo > 1 ? ord(titleNo) + " title" : "First title";
       return h("button", { type: "button", class: "hchamp" + (i === 0 ? " reign" : ""), title: "Open the " + sid + " final standings", onclick: () => { pick(sid, 100, true); window.scrollTo(0, 0); } },
         h("span", { class: "cup", "aria-hidden": "true" }, "🏆"),
-        avatar(m, S.logos && S.logos[m], i === 0 ? 76 : 52),
+        avatar(m, S.logos && S.logos[m], 60),
         h("span", { class: "yr" }, (i === 0 ? "Reigning champion · " : "") + (S.label || sid)),
         h("span", { class: "nm" }, m),
         S.teams && S.teams[m] ? h("span", { class: "tm" }, S.teams[m]) : h("span"),
-        h("span", { class: "ln" }, h("b", null, tag), titleNo > 1 && run < 2 ? "" : titleNo > 1 ? " · " + ord(titleNo) + " overall" : "",
+        h("span", { class: "ln" }, h("b", null, tag), titleNo > 1 && run < 2 ? "" : titleNo > 1 ? " · " + ord(titleNo) + " title" : "",
           row ? h("br") : null, row ? (row.w + "-" + row.l + (row.t ? "-" + row.t : "") + (reg ? ", " + ord(reg) + " in the regular season" : "")) : null,
           pg && runner ? h("br") : null, pg && runner ? "Beat " + runner[0] + " " + fmt2(pg.a === m ? pg.ap : pg.bp) + "–" + fmt2(pg.a === m ? pg.bp : pg.ap) + " in the final" : null));
     };
