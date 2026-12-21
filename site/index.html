@@ -456,7 +456,7 @@ table.br-table .seedn { color: var(--muted); font: 600 11px var(--mono); }
 .home-tile i { font: 600 11px var(--mono); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--red); }
 @media (max-width: 600px) { .home-tiles { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 24px; } .home-tile { padding: 10px 11px; gap: 4px; } .home-tile b { font-size: 15px; } .home-tile span { font-size: 12px; line-height: 1.35; } }
 /* Home: the last three champions, the reigning one featured */
-.home-champs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 34px; }
+.home-champs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 6px; }
 .hchamp { position: relative; text-align: left; font: inherit; color: var(--ink); cursor: pointer; background: var(--board); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-content: start; overflow: hidden; transition: border-color .15s, transform .15s; }
 .hchamp:hover, .hchamp:focus-visible { border-color: #D9A514; transform: translateY(-1px); }
 .hchamp.reign { border-color: #D9A514; box-shadow: inset 0 3px 0 #D9A514; }
@@ -1549,8 +1549,8 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     draw();
     const matchups = sec("Matchups", panel(filters, body, h("div", { class: "muted small", style: "margin-top:10px" }, "★ = that week's high score. Records are as of week " + w.week + ". Head-to-head is the all-time series: every regular-season game since 2013-14. Click a week number to open that week's report.")));
     $("content").replaceChildren(
-      tileBox,
       ...champBox,
+      tileBox,
       h("h2", { class: "home-season" }, s.label + " season" + (w.week === 100 ? " · final" : " · through week " + w.week)),
       h("div", { class: "cols top home-cols" }, h("div", null, stand, hs), h("div", null, matchups)),
       journey(s, w),
