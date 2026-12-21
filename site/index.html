@@ -406,7 +406,8 @@ table.ptable .pw-cdiv { border-left: 2px solid var(--red); }
 .pw-star { color: var(--red); font-weight: 700; margin-left: 1px; }
 .pw-bye { display: inline-block; margin-left: 6px; font: 600 9.5px var(--mono); text-transform: uppercase; letter-spacing: .05em; padding: 0 4px; border-radius: 3px; background: var(--chip); color: var(--muted); vertical-align: 1px; }
 .bracket { display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: start; }
-.bracket.br-compact { flex-direction: column; gap: 22px; flex-wrap: nowrap; overflow-x: auto; }
+.bracket.br-compact { flex-direction: column; gap: 22px; flex-wrap: nowrap; }
+@media (max-width: 600px) { .bracket.br-compact { overflow-x: auto; padding-bottom: 6px; } }
 .bracket.br-compact .br-row, .bracket.br-compact .br-bye { font-size: 12.5px; grid-template-columns: 14px minmax(0, 1fr) auto; }
 .bracket.br-compact .br-row .logo, .bracket.br-compact .br-bye .logo { display: none; }
 .br-col { display: grid; gap: 4px; width: max-content; }
@@ -482,7 +483,9 @@ table.br-table .seedn { color: var(--muted); font: 600 11px var(--mono); }
 .home-divider { margin-top: 22px; padding: 18px 0 4px; border-top: 3px solid var(--red); box-shadow: 0 -7px 0 -4px var(--blue); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 .home-divider h2 { font-size: 40px; line-height: 1; letter-spacing: .03em; }
 .home-divider h2::before { content: none; }
-.home-divider span { font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.home-divider .home-season-pick { margin-left: auto; align-self: center; }
+.home-divider .home-season-pick label { font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); min-width: 0; }
+.home-divider > span { font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .home-season { font: 700 26px var(--display); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 14px; }
 .home-filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 12px; }
 .home-filters .pick-row { margin: 0; }
@@ -1443,7 +1446,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
   // asOf: preview Home as if an earlier season were the current one (test link #homeas-2025-26); champions after it are left out
   let homeAs = null;
   function showHome(push, mgrArg, asOf) {
-    if (asOf !== undefined) homeAs = asOf && DATA.seasons.some(x => x.id === asOf) ? asOf : null;
+    if (asOf !== undefined) { const nx = asOf && DATA.seasons.some(x => x.id === asOf) && asOf !== DATA.seasons[DATA.seasons.length - 1].id ? asOf : null; if (nx !== homeAs) homeWk = null; homeAs = nx; }
     const s = (homeAs && DATA.seasons.find(x => x.id === homeAs)) || DATA.seasons[DATA.seasons.length - 1], fmt = scoreFmt(s);
     const played = s.weeks.filter(x => x.week !== 100 && x.standings && x.standings.length).sort((a, b) => a.week - b.week);
     const w = s.weeks.find(x => x.week === 100) || played[played.length - 1];
@@ -1460,10 +1463,11 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     $("season-eyebrow").textContent = s.label + " season · " + (s.source === "sheet" ? "Yahoo" : "Fantrax");
     $("wk").textContent = "Home"; $("dates").textContent = "";
     if (mgrArg !== undefined) homeMgr = mgrArg && (s.teams || {})[mgrArg] ? mgrArg : "all";
+    if (homeMgr !== "all" && !(s.teams || {})[homeMgr]) homeMgr = "all";
     if (push && !homeAs) setHash(homeMgr === "all" ? "home" : "home-" + encodeURIComponent(homeMgr));
     const D = DATA, nTr = ((D.seasons.flatMap(x => x.weeks.flatMap(k => k.trades || []))).length);
     const tiles = [
-      ["week", "Weekly report", "Every week back to 2013-14: the recap, results, standings, top and bottom players, moves and the trade tracker.", w.week === 100 ? "Latest: final standings" : "Latest: week " + w.week],
+      ["week", "Weekly report", "Every week back to 2013-14: the recap, results, standings, top and bottom players, moves and the trade tracker.", (() => { const L = DATA.seasons[DATA.seasons.length - 1], lw = L.weeks.filter(x => x.standings && x.standings.length).sort((a, b) => b.week - a.week)[0]; return !lw ? null : lw.week === 100 ? "Latest: final standings" : "Latest: week " + lw.week; })()],
       ["history", "League history", "Champions, all-time standings, the record book and head-to-head records between every pair of managers."],
       ["seasons", "Regular season history", "Each season's final regular-season table, sortable, with the playoff cut."],
       ["playoffs", "Playoff history", "Every bracket and title game, playoff standings, records and rivalries."],
@@ -1476,7 +1480,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     const tileBox = h("div", { class: "home-tiles" }, tiles.map(([id, name, txt, meta]) => h("button", { type: "button", class: "home-tile", onclick: () => { $("tab-" + id).click(); window.scrollTo(0, 0); } },
       h("b", null, name), h("span", null, txt), meta ? h("i", null, meta) : null)));
     // champions (the user, 2026-12-21): the last three, newest first and featured; click one for that season's Final page
-    const H = D.history || {}, champs = H.champions || {}, cIds = Object.keys(champs).sort().filter(x => x <= s.id);
+    const H = D.history || {}, champs = H.champions || {}, cIds = Object.keys(champs).sort();
     const champCard = (sid, i) => {
       const m = champs[sid], S = D.seasons.find(x => x.id === sid) || {}, F = (S.weeks || []).find(x => x.week === 100) || {};
       const row = (F.standings || []).find(r => r.mgr === m), reg = (H.regular || {})[sid] && H.regular[sid][m];
@@ -1525,7 +1529,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
       return x === 1 ? "🏆 Championship" : ord(x) + " place game"; };
     const poTag = g => g && g.type ? h("div", { class: "po-tag" + (g.type === "Playoffs" ? "" : " cons") }, poName(g)) : null;
     const scoreTxt = v => v == null ? "–" : fmt(v);
-    const lastPlayed = played.length ? played[played.length - 1].week : 0, nowWk = w.week === 100 ? null : Math.min(lastPlayed + 1, nWeeks);
+    const lastPlayed = played.length ? played[played.length - 1].week : 0, nowWk = w.week === 100 || s !== DATA.seasons[DATA.seasons.length - 1] ? null : Math.min(lastPlayed + 1, nWeeks);
     if (homeWk == null || (homeWk > nWeeks && !(homeWk === 100 && FW))) homeWk = nowWk || (FW ? 100 : nWeeks);
     const recNow = Object.fromEntries((w.standings || []).map(r => [r.mgr, r.w + "-" + r.l + (r.t ? "-" + r.t : "")]));
     const gamesOf = wk => { const W = s.weeks.find(x => x.week === wk); return W && W.matchups && W.matchups.length ? W.matchups.map(g => [g.a, g.b, g]) : isBr(wk) ? BR.filter(g => g.w === wk).sort((a, b) => (a.type === "Playoffs" ? 0 : 1) - (b.type === "Playoffs" ? 0 : 1) || Math.min(FP[a.a] || 99, FP[a.b] || 99) - Math.min(FP[b.a] || 99, FP[b.b] || 99)).map(g => [g.a, g.b, g]) : sched.filter(x => x[0] === wk).map(x => [x[1], x[2], null]); };
@@ -1588,10 +1592,16 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     const filters = h("div", { class: "home-filters" }, h("div", { class: "pick-row" }, h("label", { for: "home-mgr" }, "Manager"), withArrows("Manager", mgrSel, false)), wkRow);
     draw();
     const matchups = sec("Matchups", panel(filters, body, h("div", { class: "muted small", style: "margin-top:10px" }, "★ = that week's high score. " + (w.week === 100 ? "Records are final regular-season records." : "Records are as of week " + w.week + ".") + " Head-to-head is the all-time series: every regular-season game since 2013-14. Click a week number to open that week's report.")));
+    // season picker (the user, 2026-12-21): the season part of Home for any season; the newest is the plain #home
+    const lastId = DATA.seasons[DATA.seasons.length - 1].id;
+    const sSel = h("select", { id: "home-season" }, DATA.seasons.slice().reverse().map(x => h("option", { value: x.id }, x.label + (x.id === lastId ? " (current)" : x.scoring === "categories" ? " (categories)" : ""))));
+    sSel.value = s.id;
+    sSel.addEventListener("change", () => { const v = sSel.value === lastId ? null : sSel.value; setHash(v ? "homeas-" + v : "home"); const y = window.scrollY; showHome(false, undefined, v); window.scrollTo(0, y); });
+    const seasonPick = h("div", { class: "pick-row home-season-pick" }, h("label", { for: "home-season" }, "Season"), withArrows("Season", sSel, true));
     $("content").replaceChildren(
       tileBox,
       ...champBox,
-      h("div", { class: "home-divider" }, h("h2", null, s.label + " season"), h("span", null, w.week === 100 ? "Final" : "Through week " + w.week + (w.end ? " · " + range(w.start, w.end) : ""))),
+      h("div", { class: "home-divider" }, h("h2", null, s.label + " season"), h("span", null, w.week === 100 ? "Final" : s !== DATA.seasons[DATA.seasons.length - 1] ? "Final · no playoffs that year" : "Through week " + w.week + (w.end ? " · " + range(w.start, w.end) : "")), seasonPick),
       h("div", { class: "cols top home-cols" }, h("div", null, stand, hs), h("div", null, matchups)),
       journey(s, w),
       h("footer", null, "Standings, high scores and the journey update with each weekly report."));
