@@ -475,6 +475,12 @@ table.br-table .seedn { color: var(--muted); font: 600 11px var(--mono); }
 .home-season { font: 700 26px var(--display); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 14px; }
 .home-filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 12px; }
 .home-filters .pick-row { margin: 0; }
+/* manager and week side by side: the dropdowns name themselves, so the labels are for screen readers only */
+.home-filters { flex-wrap: wrap; gap: 10px 22px; }
+.home-filters .pick-row > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.home-filters .wk-nav { flex: none; }
+.home-filters .wk-nav { gap: 4px; }
+.home-filters .wk-arrow { width: 28px; min-width: 28px; padding-left: 0; padding-right: 0; }
 .home-filters [hidden] { display: none; }
 @media (min-width: 900px) { .cols.home-cols { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); } }
 table.home-sched { table-layout: fixed; }
@@ -1517,7 +1523,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     };
     const mgrSel = h("select", { id: "home-mgr" }, h("option", { value: "all" }, "All managers"), Object.keys(s.teams || {}).sort().map(m => h("option", { value: m }, m)));
     mgrSel.value = homeMgr;
-    const wkSel = h("select", { id: "home-wk" }, Array.from({ length: nWeeks }, (_, i) => h("option", { value: String(i + 1) }, "Week " + (i + 1) + (i + 1 === nowWk ? " (this week)" : ""))));
+    const wkSel = h("select", { id: "home-wk" }, Array.from({ length: nWeeks }, (_, i) => h("option", { value: String(i + 1) }, "Week " + (i + 1) + (i + 1 === nowWk ? " (now)" : ""))));
     wkSel.value = String(homeWk);
     const wkRow = h("div", { class: "pick-row" }, h("label", { for: "home-wk" }, "Week"), withArrows("Week", wkSel, false));
     wkRow.hidden = homeMgr !== "all";
