@@ -853,7 +853,7 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
     <h1 id="league">Rene Rancourt's Day Job</h1>
     <div class="weekline"><span class="wk" id="wk">Weekly report</span><span class="dates" id="dates"></span></div>
     <div class="rink" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    <nav class="tabs" aria-label="View"><button type="button" id="tab-week" aria-pressed="true">Weekly report</button><button type="button" id="tab-history" aria-pressed="false">League history</button><button type="button" id="tab-seasons" aria-pressed="false">Season history</button><button type="button" id="tab-manager" aria-pressed="false">Manager history</button><button type="button" id="tab-playoffs" aria-pressed="false">Playoff history</button><button type="button" id="tab-drafts" aria-pressed="false">Draft history</button><button type="button" id="tab-trades" aria-pressed="false">Trade history</button><button type="button" id="tab-injuries" aria-pressed="false">Injuries</button><button type="button" id="tab-insights" aria-pressed="false">Insights</button><button type="button" id="tab-league" aria-pressed="false">League details</button></nav>
+    <nav class="tabs" aria-label="View"><button type="button" id="tab-week" aria-pressed="true">Weekly report</button><button type="button" id="tab-history" aria-pressed="false">League history</button><button type="button" id="tab-seasons" aria-pressed="false">Regular season history</button><button type="button" id="tab-playoffs" aria-pressed="false">Playoff history</button><button type="button" id="tab-manager" aria-pressed="false">Manager history</button><button type="button" id="tab-drafts" aria-pressed="false">Draft history</button><button type="button" id="tab-trades" aria-pressed="false">Trade history</button><button type="button" id="tab-injuries" aria-pressed="false">Injuries</button><button type="button" id="tab-insights" aria-pressed="false">Insights</button><button type="button" id="tab-league" aria-pressed="false">League details</button></nav>
     <div class="picker" id="hpicker" hidden></div>
     <div class="picker" id="picker">
       <div class="pick-row"><label for="season">Season</label>
@@ -2286,7 +2286,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     const live = y => y === DATA.seasons[DATA.seasons.length - 1].id && !finals[y];
     const done = seasons.filter(y => finals[y]);
     $("season-eyebrow").textContent = "All seasons · " + (seasons[0] || "") + " to " + (seasons[seasons.length - 1] || "");
-    $("wk").textContent = { history: "League history", seasons: "Season history", manager: "Manager history", playoffs: "Playoff history" }[view];
+    $("wk").textContent = { history: "League history", seasons: "Regular season history", manager: "Manager history", playoffs: "Playoff history" }[view];
     $("dates").textContent = view === "playoffs" ? (H.playoffGames || []).length + " playoff and consolation games · " + Object.keys(finals).length + " postseasons" : G.length + " games · " + seasons.length + " seasons";
 
     const sides = G.flatMap(g => [
@@ -2973,7 +2973,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     if (view === "seasons") headerFilter("Season", seasonSel, true);
     if (view === "manager") headerFilter("Manager", mgrSel, false);
     if (view === "seasons") return $("content").replaceChildren(
-      sec("Season history", panel(seasonBody),
+      sec("Regular season history", panel(seasonBody),
         h("div", { class: "muted small" }, "Red line = playoff cut (shown when sorted by regular season). Regular season = place after the last regular-season week. Postseason = final place including playoffs. Single-week records leave out multi-week periods and short weeks.")),
       foot);
     if (view === "manager") return $("content").replaceChildren(mgrBody, foot);
