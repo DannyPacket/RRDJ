@@ -507,6 +507,8 @@ table.home-sched .res { font: 600 12.5px var(--mono); white-space: nowrap; }
 table.home-sched .won { font-weight: 700; color: var(--ink); }
 table.home-sched .vs { display: flex; align-items: center; gap: 8px; }
 table.home-sched .vs .logo { flex-shrink: 0; }
+.po-tag { font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #D9A514; margin-bottom: 3px; }
+.po-tag.cons { color: var(--muted); }
 .h2h-sm { display: none; font-size: 12px; margin-top: 3px; }
 @media (max-width: 600px) { table.home-sched { table-layout: auto; } table.home-sched .col-h2h { display: none; } .h2h-sm { display: block; } table.home-sched .vs .muted { display: none; } }
 .tabs button { font: 700 15px var(--display); letter-spacing: .06em; text-transform: uppercase; padding: 8px 14px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); cursor: pointer; }
@@ -1433,23 +1435,30 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
   // season: standings and high scores (borrowed from the latest week's report, sorting and row clicks included), matchups
   // by week or by manager (results, this week, the rest of the schedule, all-time head-to-head) and the standings journey.
   let homeMgr = "all", homeWk = null;
-  function showHome(push, mgrArg) {
-    const s = DATA.seasons[DATA.seasons.length - 1], fmt = scoreFmt(s);
+  // asOf: preview Home as if an earlier season were the current one (test link #homeas-2025-26); champions after it are left out
+  let homeAs = null;
+  function showHome(push, mgrArg, asOf) {
+    if (asOf !== undefined) homeAs = asOf && DATA.seasons.some(x => x.id === asOf) ? asOf : null;
+    const s = (homeAs && DATA.seasons.find(x => x.id === homeAs)) || DATA.seasons[DATA.seasons.length - 1], fmt = scoreFmt(s);
     const played = s.weeks.filter(x => x.week !== 100 && x.standings && x.standings.length).sort((a, b) => a.week - b.week);
     const w = s.weeks.find(x => x.week === 100) || played[played.length - 1];
     if (!w) return pick(null, null, false);
-    render(s, w);
     const grab = t => [...$("content").querySelectorAll("section")].find(x => x.firstChild && x.firstChild.textContent === t);
-    const stand = grab("Standings"), hs = grab("Weekly high scores");
-    if (hs) { const tw = [...hs.querySelectorAll("div")].find(d => d.firstChild && d.firstChild.textContent === "This week: "); if (tw) tw.firstChild.textContent = "Week " + w.week + ": "; }
+    // once the season is over (week 100), the standings are the final places and the high-score tally comes from the last regular week
+    let hs = null;
+    if (w.week === 100 && played.length) { render(s, played[played.length - 1]); hs = grab("Weekly high scores"); }
+    render(s, w);
+    const stand = grab("Standings"); if (!hs) hs = grab("Weekly high scores");
+    if (stand && w.week === 100) stand.firstChild.textContent = "Final standings";
+    if (hs) { const tw = [...hs.querySelectorAll("div")].find(d => d.firstChild && d.firstChild.textContent === "This week: "); if (tw) tw.firstChild.textContent = "Week " + (w.week === 100 ? played[played.length - 1].week : w.week) + ": "; }
     setTab("home");
     $("season-eyebrow").textContent = s.label + " season · " + (s.source === "sheet" ? "Yahoo" : "Fantrax");
     $("wk").textContent = "Home"; $("dates").textContent = "";
     if (mgrArg !== undefined) homeMgr = mgrArg && (s.teams || {})[mgrArg] ? mgrArg : "all";
-    if (push) setHash(homeMgr === "all" ? "home" : "home-" + encodeURIComponent(homeMgr));
+    if (push && !homeAs) setHash(homeMgr === "all" ? "home" : "home-" + encodeURIComponent(homeMgr));
     const D = DATA, nTr = ((D.seasons.flatMap(x => x.weeks.flatMap(k => k.trades || []))).length);
     const tiles = [
-      ["week", "Weekly report", "Every week back to 2013-14: the recap, results, standings, top and bottom players, moves and the trade tracker.", "Latest: week " + w.week],
+      ["week", "Weekly report", "Every week back to 2013-14: the recap, results, standings, top and bottom players, moves and the trade tracker.", w.week === 100 ? "Latest: final standings" : "Latest: week " + w.week],
       ["history", "League history", "Champions, all-time standings, the record book and head-to-head records between every pair of managers."],
       ["seasons", "Regular season history", "Each season's final regular-season table, sortable, with the playoff cut."],
       ["playoffs", "Playoff history", "Every bracket and title game, playoff standings, records and rivalries."],
@@ -1462,7 +1471,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     const tileBox = h("div", { class: "home-tiles" }, tiles.map(([id, name, txt, meta]) => h("button", { type: "button", class: "home-tile", onclick: () => { $("tab-" + id).click(); window.scrollTo(0, 0); } },
       h("b", null, name), h("span", null, txt), meta ? h("i", null, meta) : null)));
     // champions (the user, 2026-12-21): the last three, newest first and featured; click one for that season's Final page
-    const H = D.history || {}, champs = H.champions || {}, cIds = Object.keys(champs).sort();
+    const H = D.history || {}, champs = H.champions || {}, cIds = Object.keys(champs).sort().filter(x => x <= s.id);
     const champCard = (sid, i) => {
       const m = champs[sid], S = D.seasons.find(x => x.id === sid) || {}, F = (S.weeks || []).find(x => x.week === 100) || {};
       const row = (F.standings || []).find(r => r.mgr === m), reg = (H.regular || {})[sid] && H.regular[sid][m];
@@ -1497,11 +1506,23 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     };
     const champBox = cIds.length ? [h("div", null, h("h2", { class: "home-season" }, "Raise the banners"), h("p", { class: "home-champs-sub" }, "The last four champions. Click a banner for that season's final standings."), h("div", { class: "home-champs" }, cIds.slice(-4).reverse().map(champCard)))] : [];
     // matchups: one week for everybody, or one manager's whole schedule
-    const sched = s.schedule || [], nWeeks = Math.max(0, ...sched.map(x => x[0]), ...played.map(x => x.week));
+    // playoff and consolation games (the week 100 bracket) join the matchups as their own weeks
+    const BR = ((s.weeks.find(x => x.week === 100) || {}).bracket || {}).games || [];
+    const isBr = wk => BR.some(g => g.w === wk), brWeeks = [...new Set(BR.map(g => g.w))].sort((a, b) => a - b);
+    const sched = s.schedule || [], nWeeks = Math.max(0, ...sched.map(x => x[0]), ...played.map(x => x.week), ...brWeeks);
+    // the last playoff week's games are placement games: name the title game and the 3rd-place game from the final places
+    const FP = (D.history || {}).finals && D.history.finals[s.id] || Object.fromEntries(w.week === 100 ? (w.standings || []).map(r => [r.mgr, r.rank]) : []);
+    const lastPo = Math.max(0, ...BR.filter(g => g.type === "Playoffs").map(g => g.w));
+    const lastCo = Math.max(0, ...BR.filter(g => g.type !== "Playoffs").map(g => g.w));
+    const poName = g => { const base = g.type === "Playoffs" ? "Playoffs" : "Consolation"; if (g.w !== (g.type === "Playoffs" ? lastPo : lastCo)) return base;
+      const [x, y] = [FP[g.a], FP[g.b]].sort((p, q) => p - q); if (!x || y !== x + 1 || x % 2 === 0) return base;
+      return x === 1 ? "🏆 Championship" : ord(x) + " place game"; };
+    const poTag = g => g && g.type ? h("div", { class: "po-tag" + (g.type === "Playoffs" ? "" : " cons") }, poName(g)) : null;
+    const scoreTxt = v => v == null ? "–" : fmt(v);
     const lastPlayed = played.length ? played[played.length - 1].week : 0, nowWk = w.week === 100 ? null : Math.min(lastPlayed + 1, nWeeks);
     if (homeWk == null || homeWk > nWeeks) homeWk = nowWk || nWeeks;
     const recNow = Object.fromEntries((w.standings || []).map(r => [r.mgr, r.w + "-" + r.l + (r.t ? "-" + r.t : "")]));
-    const gamesOf = wk => { const W = s.weeks.find(x => x.week === wk); return W && W.matchups && W.matchups.length ? W.matchups.map(g => [g.a, g.b, g]) : sched.filter(x => x[0] === wk).map(x => [x[1], x[2], null]); };
+    const gamesOf = wk => { const W = s.weeks.find(x => x.week === wk); return W && W.matchups && W.matchups.length ? W.matchups.map(g => [g.a, g.b, g]) : isBr(wk) ? BR.filter(g => g.w === wk).sort((a, b) => (a.type === "Playoffs" ? 0 : 1) - (b.type === "Playoffs" ? 0 : 1) || Math.min(FP[a.a] || 99, FP[a.b] || 99) - Math.min(FP[b.a] || 99, FP[b.b] || 99)).map(g => [g.a, g.b, g]) : sched.filter(x => x[0] === wk).map(x => [x[1], x[2], null]); };
     const h2h = (a, b) => { let x = 0, y = 0, t = 0; for (const g of (D.history || {}).games || []) { const [, , p, pp, q, qp] = g; if (p === a && q === b) pp > qp ? x++ : pp < qp ? y++ : t++; else if (p === b && q === a) qp > pp ? x++ : qp < pp ? y++ : t++; } return [x, y, t]; };
     const h2hTxt = (a, b) => { const [x, y, t] = h2h(a, b); if (!x && !y && !t) return "First meeting"; const rec = x + "-" + y + (t ? "-" + t : ""); return x === y ? "Even " + rec : (x > y ? a : b) + " leads " + (x > y ? rec : y + "-" + x + (t ? "-" + t : "")); };
     const logo = m => avatar(m, s.logos && s.logos[m], 22);
@@ -1520,10 +1541,10 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
         body.replaceChildren(h("div", { class: "tablewrap" }, h("table", { class: "home-sched" }, cols([null, "92px", "130px"]),
           h("thead", null, h("tr", null, h("th", null, "Matchup"), h("th", { class: "c" }, st ? "" : "Score"), h("th", { class: "col-h2h" }, "All-time"))),
           h("tbody", null, gamesOf(homeWk).map(([a, b, g]) => h("tr", null,
-            h("td", null, h("div", { style: "display:grid;gap:4px" }, who(a), who(b)), h("div", { class: "h2h-sm muted" }, h2hTxt(a, b))),
-            h("td", { class: "c res" }, g ? h("div", { style: "display:grid;gap:4px" }, h("span", { class: g.ap > g.bp ? "won" : "muted" }, h("span", { class: "sc" }, isHs(g.a, homeWk) ? star() : null, fmt(g.ap))), h("span", { class: g.bp > g.ap ? "won" : "muted" }, h("span", { class: "sc" }, isHs(g.b, homeWk) ? star() : null, fmt(g.bp)))) : h("span", { class: "muted small" }, st)),
+            h("td", null, poTag(g), h("div", { style: "display:grid;gap:4px" }, who(a), who(b)), h("div", { class: "h2h-sm muted" }, h2hTxt(a, b))),
+            h("td", { class: "c res" }, g ? h("div", { style: "display:grid;gap:4px" }, h("span", { class: g.ap > g.bp ? "won" : "muted" }, h("span", { class: "sc" }, isHs(g.a, homeWk) ? star() : null, scoreTxt(g.ap))), h("span", { class: g.bp > g.ap ? "won" : "muted" }, h("span", { class: "sc" }, isHs(g.b, homeWk) ? star() : null, scoreTxt(g.bp)))) : h("span", { class: "muted small" }, st)),
             h("td", { class: "muted small col-h2h" }, h2hTxt(a, b))))))),
-          ...(lastPlayed >= homeWk ? [h("div", { class: "muted small", style: "margin-top:8px" }, h("button", { type: "button", class: "wkbtn linklike", onclick: () => pick(s.id, homeWk, true) }, "Open the week " + homeWk + " report ›"))] : []));
+          ...(lastPlayed >= homeWk || isBr(homeWk) ? [h("div", { class: "muted small", style: "margin-top:8px" }, h("button", { type: "button", class: "wkbtn linklike", onclick: () => pick(s.id, isBr(homeWk) ? 100 : homeWk, true) }, isBr(homeWk) ? "Open the final standings and bracket ›" : "Open the week " + homeWk + " report ›"))] : []));
       } else {
         const me = homeMgr;
         const rows = [];
@@ -1531,12 +1552,13 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
           const gm = gamesOf(wk).find(([a, b]) => a === me || b === me); if (!gm) continue;
           const [a, b, g] = gm, opp = a === me ? b : a, st = status(wk);
           let res = h("span", { class: "muted small" }, st);
-          if (g) { const mine = g.a === me ? g.ap : g.bp, theirs = g.a === me ? g.bp : g.ap, r = mine > theirs ? "W" : mine < theirs ? "L" : "T";
+          if (g && (g.ap == null || g.bp == null)) res = h("span", { class: "muted small" }, "Score n/a");
+          else if (g) { const mine = g.a === me ? g.ap : g.bp, theirs = g.a === me ? g.bp : g.ap, r = mine > theirs ? "W" : mine < theirs ? "L" : "T";
             res = [h("span", { class: "res" }, h("span", { class: r === "W" ? "st-W" : r === "L" ? "st-L" : "" }, r), " " + fmt(mine) + " – " + fmt(theirs)),
               isHs(me, wk) ? h("span", { class: "hs-note" }, "★ High score") : isHs(opp, wk) ? h("span", { class: "hs-note", style: "opacity:.7", title: opp + " had the week's high score" }, "★ Opp. high score") : null]; }
           rows.push(h("tr", { class: wk === nowWk ? "now" : "" },
-            h("td", null, wk <= lastPlayed ? h("button", { type: "button", class: "wkbtn", title: "Open the week " + wk + " report", onclick: () => pick(s.id, wk, true) }, wk) : h("span", { class: "num muted", style: "padding-left:8px" }, wk)),
-            h("td", null, who(opp), h("div", { class: "h2h-sm muted" }, h2hTxt(me, opp))), h("td", { class: "c" }, res), h("td", { class: "muted small col-h2h" }, h2hTxt(me, opp))));
+            h("td", null, wk <= lastPlayed || isBr(wk) ? h("button", { type: "button", class: "wkbtn", title: isBr(wk) ? "Open the final standings and bracket" : "Open the week " + wk + " report", onclick: () => pick(s.id, isBr(wk) ? 100 : wk, true) }, wk) : h("span", { class: "num muted", style: "padding-left:8px" }, wk)),
+            h("td", null, poTag(g), who(opp), h("div", { class: "h2h-sm muted" }, h2hTxt(me, opp))), h("td", { class: "c" }, res), h("td", { class: "muted small col-h2h" }, h2hTxt(me, opp))));
         }
         body.replaceChildren(h("div", { class: "tablewrap" }, h("table", { class: "home-sched" }, cols(["40px", null, "126px", "130px"]),
           h("thead", null, h("tr", null, h("th", null, "Wk"), h("th", null, "Opponent"), h("th", { class: "c" }, "Result"), h("th", { class: "col-h2h" }, "All-time"))), h("tbody", null, rows))));
@@ -1544,15 +1566,15 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     };
     const mgrSel = h("select", { id: "home-mgr" }, h("option", { value: "all" }, "All managers"), Object.keys(s.teams || {}).sort().map(m => h("option", { value: m }, m)));
     mgrSel.value = homeMgr;
-    const wkSel = h("select", { id: "home-wk" }, Array.from({ length: nWeeks }, (_, i) => h("option", { value: String(i + 1) }, "Week " + (i + 1) + (i + 1 === nowWk ? " (now)" : ""))));
+    const wkSel = h("select", { id: "home-wk" }, Array.from({ length: nWeeks }, (_, i) => h("option", { value: String(i + 1) }, isBr(i + 1) ? "Playoffs wk " + (brWeeks.indexOf(i + 1) + 1) : "Week " + (i + 1) + (i + 1 === nowWk ? " (now)" : ""))));
     wkSel.value = String(homeWk);
     const wkRow = h("div", { class: "pick-row" }, h("label", { for: "home-wk" }, "Week"), withArrows("Week", wkSel, false));
     wkRow.hidden = homeMgr !== "all";
-    mgrSel.addEventListener("change", () => { homeMgr = mgrSel.value; wkRow.hidden = homeMgr !== "all"; setHash(homeMgr === "all" ? "home" : "home-" + encodeURIComponent(homeMgr)); draw(); });
+    mgrSel.addEventListener("change", () => { homeMgr = mgrSel.value; wkRow.hidden = homeMgr !== "all"; if (!homeAs) setHash(homeMgr === "all" ? "home" : "home-" + encodeURIComponent(homeMgr)); draw(); });
     wkSel.addEventListener("change", () => { homeWk = +wkSel.value; draw(); });
     const filters = h("div", { class: "home-filters" }, h("div", { class: "pick-row" }, h("label", { for: "home-mgr" }, "Manager"), withArrows("Manager", mgrSel, false)), wkRow);
     draw();
-    const matchups = sec("Matchups", panel(filters, body, h("div", { class: "muted small", style: "margin-top:10px" }, "★ = that week's high score. Records are as of week " + w.week + ". Head-to-head is the all-time series: every regular-season game since 2013-14. Click a week number to open that week's report.")));
+    const matchups = sec("Matchups", panel(filters, body, h("div", { class: "muted small", style: "margin-top:10px" }, "★ = that week's high score. " + (w.week === 100 ? "Records are final regular-season records." : "Records are as of week " + w.week + ".") + " Head-to-head is the all-time series: every regular-season game since 2013-14. Click a week number to open that week's report.")));
     $("content").replaceChildren(
       tileBox,
       ...champBox,
@@ -3614,8 +3636,10 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     $("tab-injuries").addEventListener("click", () => showInjuries(true));
     const route = () => {
       // no hash (the plain site address) lands on Home
+      const ha = (location.hash || "").match(/^#homeas-(.+)$/);
+      if (ha) return showHome(false, "all", decodeURIComponent(ha[1]));
       const hm = (location.hash || "").match(/^#?(?:home(?:-(.+))?)?$/);
-      if (hm) return showHome(false, hm[1] ? decodeURIComponent(hm[1]) : "all");
+      if (hm) return showHome(false, hm[1] ? decodeURIComponent(hm[1]) : "all", null);
       if (/^#league$/.test(location.hash || "")) return showLeague(false);
       if (/^#injuries$/.test(location.hash || "")) return showInjuries(false);
       const iv = (location.hash || "").match(/^#insights(?:-(.+))?$/);
