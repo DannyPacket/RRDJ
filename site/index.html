@@ -1478,7 +1478,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
         : margin != null && margin < 3 ? "Won by a whisker"
         : margin != null && margin >= 50 ? "No contest in the final"
         : run === 2 ? "Back for more" : "Took the crown";
-      const tag = run >= 2 ? (run === 2 ? "Back-to-back champion" : run + " titles in a row") : titleNo > 1 ? ord(titleNo) + " title" : "First title";
+      const tag = titleNo > 1 ? ord(titleNo) + " title" : "First title";
       return h("button", { type: "button", class: "hchamp" + (i === 0 ? " reign" : ""), title: "Open the " + sid + " final standings", onclick: () => { pick(sid, 100, true); window.scrollTo(0, 0); } },
         h("span", { class: "cup", "aria-hidden": "true" }, "🏆"),
         avatar(m, S.logos && S.logos[m], 60),
@@ -1486,7 +1486,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
         h("span", { class: "nm" }, m),
         S.teams && S.teams[m] ? h("span", { class: "tm" }, S.teams[m]) : h("span"),
         h("span", { class: "hl" }, headline),
-        h("span", { class: "ln" }, h("b", null, tag), titleNo > 1 && run < 2 ? "" : titleNo > 1 ? " · " + ord(titleNo) + " title" : "",
+        h("span", { class: "ln" }, h("b", null, tag),
           row ? h("br") : null, row ? (row.w + "-" + row.l + (row.t ? "-" + row.t : "") + (reg ? ", " + ord(reg) + " in the regular season" : "")) : null,
           pg && runner ? h("br") : null, pg && runner ? "Beat " + runner[0] + " " + fmt2(pg.a === m ? pg.ap : pg.bp) + "–" + fmt2(pg.a === m ? pg.bp : pg.ap) + " in the final" : null));
     };
