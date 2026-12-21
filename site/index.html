@@ -1547,7 +1547,8 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     const body = h("div");
     const draw = () => {
       if (homeMgr === "all" && homeWk === 100 && FW) {
-        body.replaceChildren(playoffs(s, FW, { compact: true }) || h("div", { class: "empty" }, "No bracket yet"),
+        const bw = body.clientWidth; if (!bw) requestAnimationFrame(() => { if (body.isConnected && homeWk === 100 && homeMgr === "all") draw(); });
+        body.replaceChildren(playoffs(s, FW, { compact: true, width: bw || 420 }) || h("div", { class: "empty" }, "No bracket yet"),
           h("div", { class: "muted small", style: "margin-top:10px" }, h("button", { type: "button", class: "wkbtn linklike", onclick: () => pick(s.id, 100, true) }, "Open the final standings ›")));
         return;
       }
@@ -3332,7 +3333,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
   let brView = (() => { try { return localStorage.getItem("rrdj-bracket-view") || "bracket"; } catch (e) { return "bracket"; } })();
   // opt.compact (Home's matchups box): just the bracket trees, narrower boxes, stacked
   function playoffs(s, w, opt) {
-    const fmt = scoreFmt(s), BW = opt && opt.compact ? 134 : 160, BG = opt && opt.compact ? 10 : 20;
+    const fmt = scoreFmt(s), BW = opt && opt.compact ? 134 : 160, BG = opt && opt.compact ? 16 : 20, GAP0 = BG;
     const games = (w.bracket || {}).games || [];
     if (!games.length) return null;
     const last = [...s.weeks].filter(x => x.week !== 100).sort((a, b) => b.week - a.week)[0];
@@ -3359,7 +3360,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
       const roots = all.filter(g => !playsLater(g.a, rounds.indexOf(g.w)) && !playsLater(g.b, rounds.indexOf(g.w)))
         .map(g => ({ t: node(g, rounds.indexOf(g.w)), best: Math.min(place[g.a] || 99, place[g.b] || 99) }))
         .sort((a, b) => a.best - b.best);
-      const W = BW, GAP = BG, GH = 47, SLOT = 52, LAB = 15, PAD = 10;
+      const W = opt && opt.width ? Math.max(BW, Math.min(230, Math.floor((opt.width - (rounds.length - 1) * GAP0) / rounds.length))) : BW, GAP = GAP0, GH = 47, SLOT = 52, LAB = 15, PAD = 10;
       const x = r => r * (W + GAP);
       // lay out each tree on its own, then drop it as high as it fits without overlapping earlier trees in any column
       const used = {}; let height = 0;
@@ -3415,7 +3416,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
       // red (winner's path) lines go last so the grey lines never cover them where they meet
       svg.querySelectorAll("path.hot").forEach(p => svg.append(p));
       area.prepend(svg);
-      return h("div", { class: "br-col" },
+      return h("div", { class: "br-col", style: opt && opt.width ? "--br-w:" + W + "px" : null },
         h("div", { class: "br-sub" + (type === "Playoffs" ? " champ-s" : "") }, type === "Playoffs" ? "Championship" : "Consolation"),
         h("div", { class: "br-heads" }, rounds.map((wk, r) => h("div", null, h("b", null, roundName(type, r, rounds.length)), "Wk " + wk))),
         area);
