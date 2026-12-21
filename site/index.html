@@ -753,7 +753,8 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
 .tx-track .tt-total .tt-wk { text-align: left; white-space: nowrap; }
 /* a wide stat table makes the side scroll sideways: keep the name + totals header the width of the visible card, pinned left */
 .tx-track .tt-side { container-type: inline-size; }
-.tx-track .tt-head { position: sticky; left: 0; width: 100cqw; box-sizing: border-box; }
+/* only the per-side header pins to its side box (the side is the size container); the trade's own header line spans the card */
+.tx-track .tt-side > .tt-head { position: sticky; left: 0; width: 100cqw; box-sizing: border-box; }
 .tx-track .tt-side.won { border-color: var(--win); box-shadow: inset 0 3px 0 var(--win); }
 .tx-track .tag.won { background: var(--win); color: var(--board); }
 .tx-bar { display: flex; height: 24px; border-radius: 99px; overflow: hidden; background: var(--chip); }
