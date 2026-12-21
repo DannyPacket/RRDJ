@@ -469,7 +469,10 @@ table.br-table .seedn { color: var(--muted); font: 600 11px var(--mono); }
 .hchamp .ln b { color: var(--ink); font-weight: 600; }
 .hchamp .cup { position: absolute; right: 12px; top: 8px; font-size: 26px; opacity: .9; }
 .hchamp .yr, .hchamp .nm, .hchamp .tm { padding-right: 36px; }
-.hchamp .ln { grid-column: 1 / -1; margin-top: 8px; }
+.hchamp .ln { grid-column: 1 / -1; margin-top: 2px; }
+.hchamp .hl { grid-column: 1 / -1; margin-top: 10px; font: 700 17px var(--display); letter-spacing: .03em; text-transform: uppercase; color: var(--ink); line-height: 1.15; }
+.hchamp .hl::before { content: "“"; color: #D9A514; margin-right: 2px; } .hchamp .hl::after { content: "”"; color: #D9A514; margin-left: 2px; }
+.home-champs-sub { color: var(--muted); font-size: 13.5px; margin: -8px 0 14px; }
 @media (max-width: 760px) { .home-champs { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .home-champs { grid-template-columns: 1fr; } }
 .home-season { font: 700 26px var(--display); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 14px; }
@@ -1463,6 +1466,18 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
       const titleNo = cIds.filter(x => x <= sid && champs[x] === m).length;
       let run = 0; for (let k = cIds.indexOf(sid); k >= 0 && champs[cIds[k]] === m; k--) run++;
       const fmt2 = v => (+v).toFixed(1);
+      // a headline for the title run, from the season's facts (first rule that fits)
+      const mine = pg ? (pg.a === m ? pg.ap : pg.bp) : null, theirs = pg ? (pg.a === m ? pg.bp : pg.ap) : null, margin = pg ? mine - theirs : null;
+      const pct = row ? (row.w + (row.t || 0) / 2) / Math.max(1, row.w + row.l + (row.t || 0)) : 0;
+      const headline = run >= 3 ? "Dynasty mode"
+        : reg >= 4 ? "From the " + ord(reg) + " seed to the summit"
+        : reg === 1 && titleNo === 1 ? "Wire to wire for a first banner"
+        : reg === 1 && pct >= .8 && margin >= 40 ? "Wire-to-wire wrecking ball"
+        : reg === 1 && pct >= .8 ? "Wire to wire"
+        : titleNo === 1 ? "Finally, a banner"
+        : margin != null && margin < 3 ? "Won by a whisker"
+        : margin != null && margin >= 50 ? "No contest in the final"
+        : run === 2 ? "Back for more" : "Took the crown";
       const tag = run >= 2 ? (run === 2 ? "Back-to-back champion" : run + " titles in a row") : titleNo > 1 ? ord(titleNo) + " title" : "First title";
       return h("button", { type: "button", class: "hchamp" + (i === 0 ? " reign" : ""), title: "Open the " + sid + " final standings", onclick: () => { pick(sid, 100, true); window.scrollTo(0, 0); } },
         h("span", { class: "cup", "aria-hidden": "true" }, "🏆"),
@@ -1470,11 +1485,12 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
         h("span", { class: "yr" }, (i === 0 ? "Reigning champion · " : "") + (S.label || sid)),
         h("span", { class: "nm" }, m),
         S.teams && S.teams[m] ? h("span", { class: "tm" }, S.teams[m]) : h("span"),
+        h("span", { class: "hl" }, headline),
         h("span", { class: "ln" }, h("b", null, tag), titleNo > 1 && run < 2 ? "" : titleNo > 1 ? " · " + ord(titleNo) + " title" : "",
           row ? h("br") : null, row ? (row.w + "-" + row.l + (row.t ? "-" + row.t : "") + (reg ? ", " + ord(reg) + " in the regular season" : "")) : null,
           pg && runner ? h("br") : null, pg && runner ? "Beat " + runner[0] + " " + fmt2(pg.a === m ? pg.ap : pg.bp) + "–" + fmt2(pg.a === m ? pg.bp : pg.ap) + " in the final" : null));
     };
-    const champBox = cIds.length ? [h("h2", { class: "home-season" }, "Champions"), h("div", { class: "home-champs" }, cIds.slice(-3).reverse().map(champCard))] : [];
+    const champBox = cIds.length ? [h("div", null, h("h2", { class: "home-season" }, "Raise the banners"), h("p", { class: "home-champs-sub" }, "The last three champions. Click a banner for that season's final standings."), h("div", { class: "home-champs" }, cIds.slice(-3).reverse().map(champCard)))] : [];
     // matchups: one week for everybody, or one manager's whole schedule
     const sched = s.schedule || [], nWeeks = Math.max(0, ...sched.map(x => x[0]), ...played.map(x => x.week));
     const lastPlayed = played.length ? played[played.length - 1].week : 0, nowWk = w.week === 100 ? null : Math.min(lastPlayed + 1, nWeeks);
