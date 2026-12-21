@@ -406,6 +406,9 @@ table.ptable .pw-cdiv { border-left: 2px solid var(--red); }
 .pw-star { color: var(--red); font-weight: 700; margin-left: 1px; }
 .pw-bye { display: inline-block; margin-left: 6px; font: 600 9.5px var(--mono); text-transform: uppercase; letter-spacing: .05em; padding: 0 4px; border-radius: 3px; background: var(--chip); color: var(--muted); vertical-align: 1px; }
 .bracket { display: flex; flex-wrap: wrap; gap: 18px 40px; align-items: start; }
+.bracket.br-compact { flex-direction: column; gap: 22px; flex-wrap: nowrap; overflow-x: auto; }
+.bracket.br-compact .br-row, .bracket.br-compact .br-bye { font-size: 12.5px; grid-template-columns: 14px minmax(0, 1fr) auto; }
+.bracket.br-compact .br-row .logo, .bracket.br-compact .br-bye .logo { display: none; }
 .br-col { display: grid; gap: 4px; width: max-content; }
 .br-sub { font: 800 16px var(--display); letter-spacing: .06em; text-transform: uppercase; padding-bottom: 4px; border-bottom: 2px solid var(--ink); }
 .br-sub.champ-s { border-bottom-color: var(--red); }
@@ -509,6 +512,8 @@ table.home-sched .vs { display: flex; align-items: center; gap: 8px; }
 table.home-sched .vs .logo { flex-shrink: 0; }
 .po-tag { font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #D9A514; margin-bottom: 3px; }
 .po-tag.cons { color: var(--muted); }
+table.home-sched .mg, table.home-sched .mg-head { display: grid; grid-template-columns: minmax(0, 1fr) 92px; align-items: center; gap: 4px 0; }
+table.home-sched .mg-st { grid-row: span 2; }
 .h2h-sm { display: none; font-size: 12px; margin-top: 3px; }
 @media (max-width: 600px) { table.home-sched { table-layout: auto; } table.home-sched .col-h2h { display: none; } .h2h-sm { display: block; } table.home-sched .vs .muted { display: none; } }
 .tabs button { font: 700 15px var(--display); letter-spacing: .06em; text-transform: uppercase; padding: 8px 14px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); cursor: pointer; }
@@ -1509,6 +1514,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     // playoff and consolation games (the week 100 bracket) join the matchups as their own weeks
     const BR = ((s.weeks.find(x => x.week === 100) || {}).bracket || {}).games || [];
     const isBr = wk => BR.some(g => g.w === wk), brWeeks = [...new Set(BR.map(g => g.w))].sort((a, b) => a - b);
+    const FW = s.weeks.find(x => x.week === 100 && x.bracket && (x.bracket.games || []).length);
     const sched = s.schedule || [], nWeeks = Math.max(0, ...sched.map(x => x[0]), ...played.map(x => x.week), ...brWeeks);
     // the last playoff week's games are placement games: name the title game and the 3rd-place game from the final places
     const FP = (D.history || {}).finals && D.history.finals[s.id] || Object.fromEntries(w.week === 100 ? (w.standings || []).map(r => [r.mgr, r.rank]) : []);
@@ -1520,7 +1526,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     const poTag = g => g && g.type ? h("div", { class: "po-tag" + (g.type === "Playoffs" ? "" : " cons") }, poName(g)) : null;
     const scoreTxt = v => v == null ? "–" : fmt(v);
     const lastPlayed = played.length ? played[played.length - 1].week : 0, nowWk = w.week === 100 ? null : Math.min(lastPlayed + 1, nWeeks);
-    if (homeWk == null || homeWk > nWeeks) homeWk = nowWk || nWeeks;
+    if (homeWk == null || (homeWk > nWeeks && !(homeWk === 100 && FW))) homeWk = nowWk || (FW ? 100 : nWeeks);
     const recNow = Object.fromEntries((w.standings || []).map(r => [r.mgr, r.w + "-" + r.l + (r.t ? "-" + r.t : "")]));
     const gamesOf = wk => { const W = s.weeks.find(x => x.week === wk); return W && W.matchups && W.matchups.length ? W.matchups.map(g => [g.a, g.b, g]) : isBr(wk) ? BR.filter(g => g.w === wk).sort((a, b) => (a.type === "Playoffs" ? 0 : 1) - (b.type === "Playoffs" ? 0 : 1) || Math.min(FP[a.a] || 99, FP[a.b] || 99) - Math.min(FP[b.a] || 99, FP[b.b] || 99)).map(g => [g.a, g.b, g]) : sched.filter(x => x[0] === wk).map(x => [x[1], x[2], null]); };
     const h2h = (a, b) => { let x = 0, y = 0, t = 0; for (const g of (D.history || {}).games || []) { const [, , p, pp, q, qp] = g; if (p === a && q === b) pp > qp ? x++ : pp < qp ? y++ : t++; else if (p === b && q === a) qp > pp ? x++ : qp < pp ? y++ : t++; } return [x, y, t]; };
@@ -1536,13 +1542,20 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     const cols = ws => h("colgroup", null, ws.map(x => h("col", x ? { style: "width:" + x } : null)));
     const body = h("div");
     const draw = () => {
+      if (homeMgr === "all" && homeWk === 100 && FW) {
+        body.replaceChildren(playoffs(s, FW, { compact: true }) || h("div", { class: "empty" }, "No bracket yet"),
+          h("div", { class: "muted small", style: "margin-top:10px" }, h("button", { type: "button", class: "wkbtn linklike", onclick: () => pick(s.id, 100, true) }, "Open the final standings ›")));
+        return;
+      }
       if (homeMgr === "all") {
         const st = status(homeWk);
-        body.replaceChildren(h("div", { class: "tablewrap" }, h("table", { class: "home-sched" }, cols([null, "92px", "130px"]),
-          h("thead", null, h("tr", null, h("th", null, "Matchup"), h("th", { class: "c" }, st ? "" : "Score"), h("th", { class: "col-h2h" }, "All-time"))),
+        const scoreCell = (m, v, won, g) => h("span", { class: "c res " + (won ? "won" : "muted") }, h("span", { class: "sc" }, isHs(m, homeWk) ? star() : null, scoreTxt(v)));
+        body.replaceChildren(h("div", { class: "tablewrap" }, h("table", { class: "home-sched" }, cols([null, "130px"]),
+          h("thead", null, h("tr", null, h("th", null, h("div", { class: "mg-head" }, h("span", null, "Matchup"), h("span", { class: "c" }, st ? "" : "Score"))), h("th", { class: "col-h2h" }, "All-time"))),
           h("tbody", null, gamesOf(homeWk).map(([a, b, g]) => h("tr", null,
-            h("td", null, poTag(g), h("div", { style: "display:grid;gap:4px" }, who(a), who(b)), h("div", { class: "h2h-sm muted" }, h2hTxt(a, b))),
-            h("td", { class: "c res" }, g ? h("div", { style: "display:grid;gap:4px" }, h("span", { class: g.ap > g.bp ? "won" : "muted" }, h("span", { class: "sc" }, isHs(g.a, homeWk) ? star() : null, scoreTxt(g.ap))), h("span", { class: g.bp > g.ap ? "won" : "muted" }, h("span", { class: "sc" }, isHs(g.b, homeWk) ? star() : null, scoreTxt(g.bp)))) : h("span", { class: "muted small" }, st)),
+            h("td", null, poTag(g), h("div", { class: "mg" },
+              who(a), g ? scoreCell(a, g.ap, g.ap > g.bp, g) : h("span", { class: "c muted small mg-st" }, st),
+              who(b), g ? scoreCell(b, g.bp, g.bp > g.ap, g) : null), h("div", { class: "h2h-sm muted" }, h2hTxt(a, b))),
             h("td", { class: "muted small col-h2h" }, h2hTxt(a, b))))))),
           ...(lastPlayed >= homeWk || isBr(homeWk) ? [h("div", { class: "muted small", style: "margin-top:8px" }, h("button", { type: "button", class: "wkbtn linklike", onclick: () => pick(s.id, isBr(homeWk) ? 100 : homeWk, true) }, isBr(homeWk) ? "Open the final standings and bracket ›" : "Open the week " + homeWk + " report ›"))] : []));
       } else {
@@ -1566,7 +1579,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
     };
     const mgrSel = h("select", { id: "home-mgr" }, h("option", { value: "all" }, "All managers"), Object.keys(s.teams || {}).sort().map(m => h("option", { value: m }, m)));
     mgrSel.value = homeMgr;
-    const wkSel = h("select", { id: "home-wk" }, Array.from({ length: nWeeks }, (_, i) => h("option", { value: String(i + 1) }, isBr(i + 1) ? "Playoffs wk " + (brWeeks.indexOf(i + 1) + 1) : "Week " + (i + 1) + (i + 1 === nowWk ? " (now)" : ""))));
+    const wkSel = h("select", { id: "home-wk" }, Array.from({ length: nWeeks }, (_, i) => h("option", { value: String(i + 1) }, isBr(i + 1) ? "Playoffs wk " + (brWeeks.indexOf(i + 1) + 1) : "Week " + (i + 1) + (i + 1 === nowWk ? " (now)" : ""))).concat(FW ? [h("option", { value: "100" }, "Final bracket")] : []));
     wkSel.value = String(homeWk);
     const wkRow = h("div", { class: "pick-row" }, h("label", { for: "home-wk" }, "Week"), withArrows("Week", wkSel, false));
     wkRow.hidden = homeMgr !== "all";
@@ -3307,8 +3320,9 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
   // 3rd/5th/7th place games show just how those teams got there. A team with no earlier game in the bracket had a bye.
   // Trees are packed column by column so the smaller place games sit under the final instead of below everything.
   let brView = (() => { try { return localStorage.getItem("rrdj-bracket-view") || "bracket"; } catch (e) { return "bracket"; } })();
-  function playoffs(s, w) {
-    const fmt = scoreFmt(s);
+  // opt.compact (Home's matchups box): just the bracket trees, narrower boxes, stacked
+  function playoffs(s, w, opt) {
+    const fmt = scoreFmt(s), BW = opt && opt.compact ? 134 : 160, BG = opt && opt.compact ? 10 : 20;
     const games = (w.bracket || {}).games || [];
     if (!games.length) return null;
     const last = [...s.weeks].filter(x => x.week !== 100).sort((a, b) => b.week - a.week)[0];
@@ -3335,7 +3349,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
       const roots = all.filter(g => !playsLater(g.a, rounds.indexOf(g.w)) && !playsLater(g.b, rounds.indexOf(g.w)))
         .map(g => ({ t: node(g, rounds.indexOf(g.w)), best: Math.min(place[g.a] || 99, place[g.b] || 99) }))
         .sort((a, b) => a.best - b.best);
-      const W = 160, GAP = 20, GH = 47, SLOT = 52, LAB = 15, PAD = 10;
+      const W = BW, GAP = BG, GH = 47, SLOT = 52, LAB = 15, PAD = 10;
       const x = r => r * (W + GAP);
       // lay out each tree on its own, then drop it as high as it fits without overlapping earlier trees in any column
       const used = {}; let height = 0;
@@ -3425,6 +3439,7 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
         h("tbody", null, body)));
     }
 
+    if (opt && opt.compact) return h("div", { class: "bracket br-compact", style: "--br-w:" + BW + "px;--br-gap:" + BG + "px" }, types.map(tree));
     const body = h("div"), note = h("div", { class: "muted small" });
     const btns = {};
     const show = v => {
