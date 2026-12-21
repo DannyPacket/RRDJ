@@ -360,6 +360,8 @@ const NEWS = {
     ['2026-11-23', "Vin's Dylan Larkin made his Canadiens debut the day after the trade and picked up an assist in a 2-1 loss to the Kings. Jefe's Connor Bedard had his shoulder surgery the same day and is expected back in about four months."],
     ['2026-11-25', "Zac's Mackenzie Blackwood made 28 saves in a 6-0 shutout of Montreal."],
     ['2026-11-27', "Will's Leo Carlsson went on injured reserve with an upper-body injury, and Vin's Jimmy Snuggerud landed on IR the same day. A day later Vancouver put Will's Elias Pettersson on IR too."],
+    ['2026-12-18', "Jefe's Zach Benson is rolling: a shorthanded goal and two assists in Monday's overtime win over Ottawa, then the winner 13 seconds into overtime against Montreal on Friday, making Buffalo the first team with four straight wins all in extra time."],
+    ['2026-12-20', "Ronnie's Nathan MacKinnon came back weeks early from an injury that was supposed to cost him 12 weeks and scored twice in a 5-4 overtime win over Seattle, with Jefe's Cale Makar setting up three. Will's Matthew Schaefer scored twice against the Rangers, overtime winner included, and became the first teenager in NHL history with four overtime goals; Ronnie's Ilya Sorokin left that game in the third period with an injury. And Michal Postava, picked up by Vin that morning, beat Tampa to stay unbeaten in regulation (4-0-1)."],
   ]
 };
 // The user's own storyline for a week's headline game, by season and week; it prints right after the high-score lead
