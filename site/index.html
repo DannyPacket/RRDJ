@@ -832,9 +832,10 @@ table.dfirsts td.empty { background: repeating-linear-gradient(135deg, var(--chi
   .tx-mh .logo.big { width: 72px; height: 72px; } .tx-mname { font-size: 38px; }
 }
 /* weekly export in three columns (the user, 2026-12-14): recap | standings, results, up next | everything else,
-   with the standings journey under the first two */
+   with the standings journey under the first two. Row 2 is 1fr so any extra height from a tall column 3 lands
+   below the journey, which always sits right under the taller of columns 1 and 2 (no gap above it) */
 .export-sheet.x3-sheet { width: 2544px; }
-.export-sheet .x3 { display: grid; grid-template-columns: 680px 600px 1136px; grid-template-areas: "recap side rest" "journey journey rest"; gap: 28px 32px; align-items: start; }
+.export-sheet .x3 { display: grid; grid-template-columns: 680px 600px 1136px; grid-template-areas: "recap side rest" "journey journey rest"; grid-template-rows: auto 1fr; gap: 28px 32px; align-items: start; }
 .export-sheet .x3-recap { grid-area: recap; display: grid; gap: 24px; }
 .export-sheet .x3-side { grid-area: side; display: grid; gap: 24px; }
 .export-sheet .x3-journey { grid-area: journey; }
@@ -1614,7 +1615,10 @@ const byPos = gets => [...(gets || [])].sort((a, b) => posRank(a) - posRank(b));
       ? "2014-15 was a categories league, so each player gets a category value score instead of points (how far above or below average he was across G, A, +/-, PIM, PPP, SHP, SOG, FW, HIT, BLK; goalies W, GAA, SV%, SHO)."
       : (s.live ? "Season in progress: Fantrax points so far, so early-season injuries and slow starts weigh heavily. " : "") +
         "Points = the player's whole " + (s.live ? "season so far" : "regular season") + " under that year's league scoring, whoever had him. \"vs. slot\" compares him with the Nth-best player that season, where N is the pick number (pick #1 should be the top scorer).";
+    // the board refreshes once a month (the user, 2026-12-21): say when it was last built
+    const builtOn = D.built ? new Date(D.built + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : null;
     $("content").replaceChildren(
+      ...(builtOn ? [h("p", { class: "muted small dr-refresh" }, "Last refreshed " + builtOn + ". The draft history updates once a month, so this season's numbers can run a few weeks behind the weekly report.")] : []),
       sec("Draft board", panel(
         headerFilter("Draft", sel, true),
         h("div", { class: "dpick-row" }, legend),
